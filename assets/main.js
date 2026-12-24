@@ -513,7 +513,8 @@
       { src: () => I.oct && I.oct.src, name: "OCT · retina", task: "layer segmentation", word: "the retina", tint: [46, 230, 200] },
       { src: () => I.fundus && I.fundus.src, name: "Fundus · eye", task: "vessel tracing", word: "the eye's vessels", tint: [46, 230, 200] },
     ];
-    const ready = MODS.map(() => null);
+    const ready = MODS.map(() => null), BS = 8, BG = N / BS, TR = 1.4;
+    const seedN = Array.from({ length: BG * BG }, (_, j) => [Math.sin(j * 12.9898) * 43758.5453 % 1, Math.sin(j * 78.233) * 12543.123 % 1].map(Math.abs));
     const prep = async (k) => {
       if (ready[k]) return ready[k];
       const url = MODS[k].src(); if (!url) return null;
@@ -535,13 +536,30 @@
         for (let i = 0; i < N * N; i++) { const v = Math.min(1, (m[i] / (hi * .3)) ** .85), b = g[i] * .22;
           o.data[i * 4] = b + tr * v; o.data[i * 4 + 1] = b + tg * v; o.data[i * 4 + 2] = b + tb * v; o.data[i * 4 + 3] = 255; }
         ax.putImageData(o, 0, 0);
+        // pixel blocks for the dissolve transition
+        const blocks = new Uint8ClampedArray(BG * BG * 3);
+        for (let by = 0; by < BG; by++) for (let bx = 0; bx < BG; bx++) { let r = 0, gg = 0, b = 0;
+          for (let yy = 0; yy < BS; yy += 2) for (let xx2 = 0; xx2 < BS; xx2 += 2) { const i = ((by * BS + yy) * N + bx * BS + xx2) * 4; r += d.data[i]; gg += d.data[i + 1]; b += d.data[i + 2]; }
+          const q = (by * BG + bx) * 3, n = (BS / 2) ** 2; blocks[q] = r / n; blocks[q + 1] = gg / n; blocks[q + 2] = b / n; }
+        // attention hotspots: the 4 most structured cells of an 8×8 grid (inside the anatomy)
+        const C = 8, cs = N / C, cells = [];
+        for (let cy = 1; cy < C - 1; cy++) for (let cx = 1; cx < C - 1; cx++) { let e = 0, br = 0;
+          for (let yy = 0; yy < cs; yy += 3) for (let xx2 = 0; xx2 < cs; xx2 += 3) { const i = Math.floor(cy * cs + yy) * N + Math.floor(cx * cs + xx2); e += m[i]; br += g[i]; }
+          cells.push({ cx, cy, e, br }); }
+        const live = cells.filter((q) => q.br / ((cs / 3) ** 2) > 25).sort((a, b) => b.e - a.e);
+        const pick = []; for (const q of live) { if (pick.every((p) => Math.abs(p.cx - q.cx) + Math.abs(p.cy - q.cy) > 2)) pick.push(q); if (pick.length === 4) break; }
+        const emax = pick[0]?.e || 1, hot = pick.map((q) => ({ x: q.cx * cs, y: q.cy * cs, s: cs, v: .62 + .36 * q.e / emax }));
+        const hist = new Float32Array(48); let ed = 0, nz = 0;
+        for (let i = 0; i < N * N; i += 7) { if (g[i] > 8) { hist[Math.min(47, g[i] / 256 * 48 | 0)]++; nz++; if (m[i] > hi * .12) ed++; } }
+        const hm = Math.max(...hist) || 1;
+        return (ready[k] = { raw, ai, blocks, hot, hist: [...hist].map((v) => v / hm), dens: nz ? ed / nz : 0 });
       } catch { ax.drawImage(raw, 0, 0); }
       return (ready[k] = { raw, ai });
     };
-    let cur = 0, t0 = performance.now(), auto = true, beat = 0;
+    let cur = 0, t0 = performance.now(), auto = true, beat = 0, prev = null;
     const rot = $("#rot");
     const setMod = (k) => {
-      cur = (k + MODS.length) % MODS.length; t0 = performance.now();
+      prev = ready[cur]; cur = (k + MODS.length) % MODS.length; t0 = performance.now();
       $("#sc-mod").textContent = MODS[cur].name; $("#sc-task").textContent = MODS[cur].task;
       $$("[data-sc]").forEach((b) => b.setAttribute("aria-selected", +b.dataset.sc === cur));
       if (rot) { rot.classList.add("out"); setTimeout(() => { rot.textContent = MODS[cur].word; rot.classList.remove("out"); }, 300); }
@@ -555,25 +573,52 @@
     prep(0).then(() => prep(1));
     const draw = (now) => {
       requestAnimationFrame(draw); if (!visible) return;
-      const e = (now - t0) / 1000, R = ready[cur];
-      if (auto && e > 5.2) setMod(cur + 1);
+      const e0 = (now - t0) / 1000, R = ready[cur], inTr = prev && prev.blocks && R && R.blocks && e0 < TR, e = prev ? e0 - TR : e0;
+      if (auto && e0 > 7) setMod(cur + 1);
       x.fillStyle = "#000"; x.fillRect(0, 0, N, N);
+      const [tr, tg, tb] = MODS[cur].tint, col = `rgb(${tr},${tg},${tb})`;
       if (!R) { x.fillStyle = "#6f7c99"; x.font = "16px JetBrains Mono, monospace"; x.fillText("loading " + MODS[cur].name + " …", 30, N / 2); }
+      else if (inTr) {
+        // dissolve: every 8 px block of the old scan flies out in depth and lands as a block of the new scan
+        const p = e0 / TR, ease = p < .5 ? 4 * p * p * p : 1 - (-2 * p + 2) ** 3 / 2, lift = Math.sin(Math.PI * p), A = prev.blocks, B = R.blocks;
+        for (let j = 0; j < BG * BG; j++) { const q = j * 3, s = A[q] + A[q + 1] + A[q + 2] + B[q] + B[q + 1] + B[q + 2]; if (s < 30) continue;
+          const bx = (j % BG) * BS, by = (j / BG | 0) * BS, [n1, n2] = seedN[j], dx = bx - N / 2, dy = by - N / 2;
+          const z = lift * (0.4 + n1 * 1.6), ang = Math.atan2(dy, dx) + (n2 - .5) * 1.4, rad = lift * (40 + n1 * 160);
+          const px = bx + Math.cos(ang) * rad + dx * z * .25, py = by + Math.sin(ang) * rad + dy * z * .25 - lift * 30 * n2, sz = BS * (1 + z * .9) - 1;
+          const r = A[q] + (B[q] - A[q]) * ease, g2 = A[q + 1] + (B[q + 1] - A[q + 1]) * ease, b2 = A[q + 2] + (B[q + 2] - A[q + 2]) * ease;
+          x.fillStyle = `rgb(${r | 0},${g2 | 0},${b2 | 0})`; x.fillRect(px, py, sz, sz);
+          if (n1 > .93) { x.fillStyle = `rgba(${tr},${tg},${tb},${.6 * lift})`; x.fillRect(px - 1, py - 1, sz + 2, 2); } }
+        x.fillStyle = `rgba(${tr},${tg},${tb},${.12 * lift})`; x.fillRect(0, 0, N, N);
+      }
       else {
         // beam position: sweeps with time, or follows the pointer
-        const ph = c._mx != null ? c._mx : .5 - .5 * Math.cos(Math.min(1, e / 4.2) * Math.PI);
+        const ph = c._mx != null ? c._mx : .5 - .5 * Math.cos(Math.min(1, Math.max(0, e) / 4.2) * Math.PI);
         const bx = ph * N;
         x.drawImage(R.raw, 0, 0);
         x.save(); x.beginPath(); x.rect(0, 0, bx, N); x.clip(); x.drawImage(R.ai, 0, 0); x.restore();
-        const [tr, tg, tb] = MODS[cur].tint, col = `rgb(${tr},${tg},${tb})`;
         const gr = x.createLinearGradient(bx - 60, 0, bx + 4, 0); gr.addColorStop(0, `rgba(${tr},${tg},${tb},0)`); gr.addColorStop(1, `rgba(${tr},${tg},${tb},.35)`);
         x.fillStyle = gr; x.fillRect(bx - 60, 0, 64, N);
         x.fillStyle = col; x.shadowColor = col; x.shadowBlur = 24; x.fillRect(bx - 1.5, 0, 3, N); x.shadowBlur = 0;
+        // attention hotspots lock on once the beam has passed them
+        (R.hot || []).forEach((hs, k) => { if (bx < hs.x + hs.s * .5) return; const age = Math.min(1, (bx - hs.x - hs.s * .5) / 120), pad = (1 - age) * 30, X0 = hs.x - pad, Y0 = hs.y - pad, S2 = hs.s + pad * 2, L2 = 14;
+          x.strokeStyle = col; x.globalAlpha = age; x.lineWidth = 2.5;
+          for (const [qx, qy, sx, sy] of [[X0, Y0, 1, 1], [X0 + S2, Y0, -1, 1], [X0, Y0 + S2, 1, -1], [X0 + S2, Y0 + S2, -1, -1]]) { x.beginPath(); x.moveTo(qx, qy + sy * L2); x.lineTo(qx, qy); x.lineTo(qx + sx * L2, qy); x.stroke(); }
+          x.fillStyle = `rgba(${tr},${tg},${tb},.08)`; x.fillRect(X0, Y0, S2, S2);
+          x.font = "600 13px JetBrains Mono, monospace"; const tx = `attn ${hs.v.toFixed(2)}`, tw = x.measureText(tx).width + 12;
+          x.fillStyle = "rgba(3,6,12,.85)"; x.fillRect(X0, Y0 - 24, tw, 20); x.fillStyle = col; x.fillText(tx, X0 + 6, Y0 - 9); x.globalAlpha = 1; });
+        // HUD: rotating reticle
+        const tt = now / 1000; x.save(); x.translate(N / 2, N / 2 - 40); x.rotate(tt * .25); x.strokeStyle = `rgba(${tr},${tg},${tb},.28)`; x.lineWidth = 1.5; x.setLineDash([3, 9]);
+        x.beginPath(); x.arc(0, 0, N * .43, 0, Math.PI * 2); x.stroke(); x.setLineDash([]); x.lineWidth = 3; x.strokeStyle = `rgba(${tr},${tg},${tb},.6)`;
+        x.beginPath(); x.arc(0, 0, N * .43, 0, .5); x.stroke(); x.beginPath(); x.arc(0, 0, N * .43, Math.PI, Math.PI + .5); x.stroke(); x.restore();
         // corner brackets + labels
         x.strokeStyle = "rgba(233,238,248,.35)"; x.lineWidth = 2; const L = 26;
         for (const [px, py, sx, sy] of [[14, 14, 1, 1], [N - 14, 14, -1, 1], [14, N - 14, 1, -1], [N - 14, N - 14, -1, -1]]) { x.beginPath(); x.moveTo(px, py + sy * L); x.lineTo(px, py); x.lineTo(px + sx * L, py); x.stroke(); }
         x.font = "15px JetBrains Mono, monospace"; x.fillStyle = "rgba(5,8,15,.75)"; x.fillRect(24, 26, 86, 26); x.fillRect(N - 112, 26, 88, 26);
         x.fillStyle = col; x.fillText("AI view", 34, 44); x.fillStyle = "#e9eef8"; x.fillText("raw", N - 92, 44);
+        // live readouts: intensity histogram + structure density, computed from this image
+        if (R.hist) { const hx0 = 30, hy0 = N - 186, hw = 150, hh = 48; x.fillStyle = "rgba(3,6,12,.78)"; x.fillRect(hx0 - 8, hy0 - 6, hw + 16, hh + 34);
+          R.hist.forEach((v, k) => { x.fillStyle = `rgba(${tr},${tg},${tb},${.35 + .6 * v})`; const bh = v * hh; x.fillRect(hx0 + k * (hw / 48), hy0 + hh - bh, hw / 48 - 1, bh); });
+          x.font = "11px JetBrains Mono, monospace"; x.fillStyle = "#a9b4cc"; x.fillText(`intensity · structure ${(R.dens * 100).toFixed(0)}%`, hx0, hy0 + hh + 18); }
       }
       // live ECG strip along the bottom
       beat += 1 / 60;
