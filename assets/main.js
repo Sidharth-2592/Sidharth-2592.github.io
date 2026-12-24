@@ -4,6 +4,7 @@
   const $ = (q, el = document) => el.querySelector(q);
   const $$ = (q, el = document) => [...el.querySelectorAll(q)];
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  try { if (sessionStorage.getItem("seen")) document.documentElement.classList.add("seen"); else sessionStorage.setItem("seen", "1"); } catch {}
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   $("#yr").textContent = new Date().getFullYear();
 
