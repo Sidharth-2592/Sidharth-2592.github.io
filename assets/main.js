@@ -324,9 +324,27 @@
         }
       }
     } catch {}
-    const show = (k) => { x.putImageData(k === "eq" && eq ? eq : raw, 0, 0); $$("[data-xv]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.xv === k)); };
+    // compare mode: drag the divider; left = original, right = enhanced
+    const rc = document.createElement("canvas"), ec = document.createElement("canvas"); rc.width = ec.width = W; rc.height = ec.height = H;
+    rc.getContext("2d").putImageData(raw, 0, 0); if (eq) ec.getContext("2d").putImageData(eq, 0, 0);
+    let mode = "cmp", split = .5, drag = false;
+    const paint = () => { if (mode !== "cmp" || !eq) return x.putImageData(mode === "eq" && eq ? eq : raw, 0, 0);
+      const sx = Math.round(split * W); x.drawImage(rc, 0, 0); x.drawImage(ec, sx, 0, W - sx, H, sx, 0, W - sx, H);
+      x.fillStyle = "#2ee6c8"; x.shadowColor = "#2ee6c8"; x.shadowBlur = 14; x.fillRect(sx - 1.5, 0, 3, H); x.shadowBlur = 0;
+      x.beginPath(); x.arc(sx, H / 2, 18, 0, 7); x.fillStyle = "#05080fdd"; x.fill(); x.strokeStyle = "#2ee6c8"; x.lineWidth = 2; x.stroke();
+      x.fillStyle = "#e9eef8"; x.font = "600 16px Inter, sans-serif"; x.textAlign = "center"; x.fillText("⟷", sx, H / 2 + 6);
+      x.font = "13px JetBrains Mono, monospace"; x.fillStyle = "#05080fcc"; x.fillRect(12, H - 34, 74, 22); x.fillRect(W - 98, H - 34, 86, 22);
+      x.fillStyle = "#a9b4cc"; x.fillText("original", 49, H - 18); x.fillStyle = "#2ee6c8"; x.fillText("enhanced", W - 55, H - 18); x.textAlign = "left"; };
+    const at = (e) => { const r = c.getBoundingClientRect(); split = Math.max(.02, Math.min(.98, (e.clientX - r.left) / r.width)); paint(); };
+    c.addEventListener("pointerdown", (e) => { if (mode !== "cmp") return; drag = true; c.setPointerCapture(e.pointerId); at(e); });
+    c.addEventListener("pointermove", (e) => { if (drag) at(e); }); c.addEventListener("pointerup", () => (drag = false));
+    c.style.touchAction = "pan-y"; c.style.cursor = "ew-resize";
+    const show = (k) => { mode = k; c.style.cursor = k === "cmp" ? "ew-resize" : ""; paint(); $$("[data-xv]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.xv === k)); };
     $$("[data-xv]").forEach((b) => (b.onclick = () => show(b.dataset.xv)));
-    show("eq");
+    show("cmp");
+    // a short hint sweep when it first comes into view
+    const io = new IntersectionObserver((es) => { if (!es[0].isIntersecting) return; io.disconnect(); const t0 = performance.now();
+      const f = (now) => { const p = (now - t0) / 1600; if (p > 1 || drag || mode !== "cmp") return; split = .5 + .28 * Math.sin(p * Math.PI * 2); paint(); requestAnimationFrame(f); }; requestAnimationFrame(f); }, { threshold: .5 }); io.observe(c);
   })();
 
   /* ---------------------------------------------------------- Signal lab: ECG (Pan–Tompkins), EMG (RMS + onset), EEG (band power) */
