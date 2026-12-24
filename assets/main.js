@@ -258,6 +258,14 @@
       el.play.textContent = "pause"; el.play.setAttribute("aria-pressed", true);
       timer = setInterval(() => { el.s.value = (+el.s.value % N) + 1; draw(); }, 140);
     };
+    // drag on the image like a radiologist: up/down = slice, left/right = window width
+    let dr = null; c.style.touchAction = "none"; c.style.cursor = "ns-resize";
+    c.addEventListener("pointerdown", (e) => { dr = [e.clientY, e.clientX, +el.s.value, +el.w.value]; try { c.setPointerCapture(e.pointerId); } catch {} });
+    c.addEventListener("pointermove", (e) => { if (!dr) return; const s = Math.max(1, Math.min(N, Math.round(dr[2] + (e.clientY - dr[0]) / 8))), w = Math.max(20, Math.min(255, Math.round(dr[3] + (e.clientX - dr[1]) / 2)));
+      if (s !== +el.s.value || w !== +el.w.value) { el.s.value = s; if (Math.abs(e.clientX - dr[1]) > 12) { el.w.value = w; $$("[data-wl]").forEach((q) => q.setAttribute("aria-pressed", false)); } draw(); } });
+    c.addEventListener("pointerup", () => (dr = null));
+    // the 3D view's current-slice outline follows the slice
+    el.s.addEventListener("input", () => document.dispatchEvent(new Event("ct-slice")));
     const io = new IntersectionObserver((es) => { if (es[0].isIntersecting) { io.disconnect(); draw(); } }); io.observe(c);
   })();
 
