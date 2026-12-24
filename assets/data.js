@@ -29,6 +29,7 @@ window.SITE = {
   ],
 
   /* Add each US patent: { no: "US 11,xxx,xxx B2", t: "Title", y: 2025, url: "https://patents.google.com/patent/US..." } */
+  email: "", // the address collaboration emails go to
   patents: [],
 
   /* Lectures, talks and online classes: { t: "Title", where: "Event / platform", y: 2025, url: "https://..." } */

@@ -550,9 +550,252 @@
     requestAnimationFrame(draw);
   })();
 
+  /* ---------------------------------------------------------- Inside attention: real Q/K/V math on real patch + text tokens */
+  (async () => {
+    const c = $("#attn"); if (!c || !I.fundus) return;
+    const x = c.getContext("2d"), W = 1200, H = 640, D = 8, T = 16;
+    let im; try { im = await load(I.fundus.src); } catch { return; }
+    const S0 = 448, src = document.createElement("canvas"); src.width = src.height = S0; const sx = src.getContext("2d"); sx.drawImage(im, 0, 0, S0, S0);
+    let pix; try { pix = sx.getImageData(0, 0, S0, S0).data; } catch { return; }
+    // 8 image patches at meaningful places (fractions of the image), 56 px each
+    const PATCH = [["disc", .22, .50], ["disc·rim", .27, .42], ["vessel", .38, .30], ["vessel", .60, .64], ["macula", .52, .52], ["retina", .72, .40], ["retina", .66, .78], ["edge", .90, .52]];
+    const PS = 56, thumbs = [], feat = (cx, cy) => {
+      let r = 0, g = 0, b = 0, e = 0, n = 0, dk = 0; const x0 = Math.round(cx * S0 - PS / 2), y0 = Math.round(cy * S0 - PS / 2);
+      for (let y = y0; y < y0 + PS; y += 2) for (let xx = x0; xx < x0 + PS; xx += 2) { const i = (Math.max(0, Math.min(S0 - 1, y)) * S0 + Math.max(0, Math.min(S0 - 1, xx))) * 4;
+        r += pix[i]; g += pix[i + 1]; b += pix[i + 2]; dk += pix[i + 1] < 70 ? 1 : 0; if (xx + 2 < x0 + PS) e += Math.abs(pix[i + 1] - pix[i + 9]); n++; }
+      return [r / n / 255, g / n / 255, b / n / 255, e / n / 30, dk / n, cx, cy, 1];
+    };
+    const tokens = PATCH.map(([lab, cx, cy]) => { const t = document.createElement("canvas"); t.width = t.height = 40; t.getContext("2d").drawImage(src, cx * S0 - PS / 2, cy * S0 - PS / 2, PS, PS, 0, 0, 40, 40); thumbs.push(t); return { kind: "img", lab, v: feat(cx, cy) }; });
+    // text tokens: words that name a structure borrow that patch's embedding (plus noise) — the way a trained model aligns them
+    let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647) * 2 - 1;
+    const like = (k, s = .12) => tokens[k].v.map((q) => q + s * rnd());
+    const words = [["[CLS]", null], ["optic", 0], ["disc", 0], ["vessel", 2], ["macula", 4], ["is", null], ["normal", 5], ["?", null]];
+    for (const [w, k] of words) tokens.push({ kind: "txt", lab: w, v: k == null ? Array.from({ length: D }, () => .35 + .25 * rnd()) : like(k) });
+    // normalise embeddings
+    const mean = Array.from({ length: D }, (_, j) => tokens.reduce((s, t) => s + t.v[j], 0) / T), sd = Array.from({ length: D }, (_, j) => Math.sqrt(tokens.reduce((s, t) => s + (t.v[j] - mean[j]) ** 2, 0) / T) || 1);
+    tokens.forEach((t) => (t.e = t.v.map((q, j) => (q - mean[j]) / sd[j])));
+    // 4 heads: each projection emphasises different embedding dims (colour, texture, position, mixed)
+    const masks = [[1, 1, 1, .2, .6, .1, .1, 0], [.1, .2, .1, 1, 1, .1, .1, 0], [.1, .1, .1, .1, .1, 1.4, 1.4, 0], [.6, .6, .6, .6, .6, .6, .6, 0]];
+    const HEADS = ["colour", "texture", "position", "mixed"], HC = ["#2ee6c8", "#b28cff", "#7aa7ff", "#f2c86b"];
+    const mat = (mk, s) => Array.from({ length: D }, (_, i) => Array.from({ length: D }, (_, j) => (i === j ? mk[i] : 0) + s * rnd()));
+    const Wq = masks.map((m) => mat(m, .08)), Wk = masks.map((m) => mat(m, .08)), Wv = masks.map(() => mat([1, 1, 1, 1, 1, 1, 1, 1], .25));
+    const mv = (M, v) => M.map((row) => row.reduce((s, q, j) => s + q * v[j], 0));
+    const heads = masks.map((_, h) => { const Q = tokens.map((t) => mv(Wq[h], t.e)), K = tokens.map((t) => mv(Wk[h], t.e)), V = tokens.map((t) => mv(Wv[h], t.e));
+      const S = Q.map((q) => K.map((k) => q.reduce((s, a, j) => s + a * k[j], 0) / Math.sqrt(D)));
+      const A = S.map((row) => { const m = Math.max(...row), ex = row.map((v) => Math.exp((v - m) * 1.6)), z = ex.reduce((a, b) => a + b, 0); return ex.map((v) => v / z); });
+      return { Q, K, V, S, A }; });
+
+    let head = 0, query = 10, step = 0, t0 = performance.now(), auto = true;
+    const STEPS = ["Project: Q, K, V", "Score: q · k", "Scale & softmax", "Weighted sum of V", "Multi-head view"];
+    const info = $("#attn-eq");
+    const setStep = (k) => { step = k % STEPS.length; t0 = performance.now(); $$("[data-at]").forEach((b) => b.setAttribute("aria-selected", +b.dataset.at === step)); };
+    $$("[data-at]").forEach((b) => (b.onclick = () => { auto = false; $("#attn-auto").setAttribute("aria-pressed", false); setStep(+b.dataset.at); }));
+    $$("[data-ah]").forEach((b) => (b.onclick = () => { head = +b.dataset.ah; $$("[data-ah]").forEach((q) => q.setAttribute("aria-pressed", q === b)); }));
+    $("#attn-auto").onclick = (e) => { auto = !auto; e.currentTarget.setAttribute("aria-pressed", auto); t0 = performance.now(); };
+
+    // layout
+    const MX = 60, MY = 96, CS = 26; // matrix origin & cell size (16 × 26 = 416)
+    const RX = 560, RY = 560, RW = 600; // token row (right)
+    const tokX = (k) => RX + (k + .5) * (RW / T);
+    const pickTok = (px, py) => { if (py > RY - 26 && py < RY + 30 && px > RX && px < RX + RW) return Math.floor((px - RX) / (RW / T));
+      if (px > MX && px < MX + T * CS && py > MY && py < MY + T * CS) return Math.floor((py - MY) / CS); return -1; };
+    const toCanvas = (e) => { const r = c.getBoundingClientRect(); return [((e.clientX - r.left) / r.width) * W, ((e.clientY - r.top) / r.height) * H]; };
+    c.addEventListener("pointermove", (e) => { const k = pickTok(...toCanvas(e)); if (k >= 0 && k !== query) { query = k; auto = false; $("#attn-auto").setAttribute("aria-pressed", false); if (step === 0) setStep(3); } });
+    c.addEventListener("click", (e) => { const k = pickTok(...toCanvas(e)); if (k >= 0) query = k; });
+
+    const lab = (k) => tokens[k].lab;
+    const heat = (v, col) => { const [r, g, b] = col.match(/\w\w/g).map((h) => parseInt(h, 16)); return `rgba(${r},${g},${b},${.06 + .94 * v})`; };
+    const bar = (vec, x0, y0, w, h, col, label) => { const m = Math.max(...vec.map(Math.abs)) || 1, bw = w / vec.length;
+      x.fillStyle = "rgba(255,255,255,.04)"; x.fillRect(x0, y0, w, h); x.strokeStyle = "rgba(255,255,255,.08)"; x.strokeRect(x0, y0, w, h);
+      vec.forEach((v, j) => { const hh = (Math.abs(v) / m) * (h / 2 - 2); x.fillStyle = v >= 0 ? col : col + "88"; x.fillRect(x0 + j * bw + 2, v >= 0 ? y0 + h / 2 - hh : y0 + h / 2, bw - 4, hh); });
+      x.fillStyle = col; x.font = "600 13px JetBrains Mono, monospace"; x.fillText(label, x0 - 22, y0 + h / 2 + 4); };
+    const chip = (k, cx, cy, hi) => { const t = tokens[k];
+      if (t.kind === "img") { x.drawImage(thumbs[k], cx - 16, cy - 16, 32, 32); x.strokeStyle = hi ? "#fff" : "#2ee6c888"; x.lineWidth = hi ? 3 : 1.2; x.strokeRect(cx - 16, cy - 16, 32, 32); }
+      else { x.fillStyle = hi ? "#b28cff" : "#b28cff22"; x.strokeStyle = "#b28cff"; x.lineWidth = 1.2; x.beginPath(); x.roundRect(cx - 17.5, cy - 13, 35, 26, 6); x.fill(); x.stroke();
+        x.fillStyle = hi ? "#0b0b16" : "#e2d6ff"; x.font = "9.5px JetBrains Mono, monospace"; x.textAlign = "center"; x.fillText(t.lab, cx, cy + 3.5); x.textAlign = "left"; } };
+
+    let visible = false; new IntersectionObserver((es) => (visible = es[0].isIntersecting)).observe(c);
+    const draw = (now) => {
+      requestAnimationFrame(draw); if (!visible) return;
+      const e = (now - t0) / 1000; if (auto && e > 3.4) { if (step === STEPS.length - 1) query = (query + 3) % T; setStep(step + 1); }
+      const Hd = heads[head], col = HC[head];
+      x.clearRect(0, 0, W, H); x.fillStyle = "#04070e"; x.fillRect(0, 0, W, H);
+      // ---------- left: attention matrix
+      x.fillStyle = "#a9b4cc"; x.font = "13px JetBrains Mono, monospace";
+      x.fillText(step <= 1 ? "scores  S = Q·Kᵀ / √d" : "attention  A = softmax(S)", MX, 40); x.fillStyle = col; x.fillText(`head ${head + 1} · ${HEADS[head]}`, MX + 280, 40);
+      x.fillStyle = "#6f7c99"; x.font = "11px JetBrains Mono, monospace"; x.fillText("keys →", MX + T * CS - 50, 66); x.save(); x.translate(MX - 40, MY + T * CS); x.rotate(-Math.PI / 2); x.fillText("queries →", 0, 0); x.restore();
+      for (let k = 0; k < T; k++) { if (tokens[k].kind === "img") { x.drawImage(thumbs[k], MX + k * CS + 3, MY - 26, 20, 20); x.drawImage(thumbs[k], MX - 26, MY + k * CS + 3, 20, 20); }
+        else { x.fillStyle = "#b28cff"; x.font = "9px JetBrains Mono, monospace"; x.save(); x.translate(MX + k * CS + 16, MY - 6); x.rotate(-Math.PI / 2.6); x.fillText(lab(k).slice(0, 6), 0, 0); x.restore(); x.fillText(lab(k).slice(0, 4), MX - 30, MY + k * CS + 17); } }
+      const fill = step === 0 ? 0 : step === 1 ? Math.min(T * T, Math.floor(e * 110)) : T * T;
+      const sMin = Math.min(...Hd.S.flat()), sMax = Math.max(...Hd.S.flat());
+      for (let i = 0; i < T; i++) for (let j = 0; j < T; j++) { const n = i * T + j; if (n >= fill) continue;
+        const v = step <= 1 ? (Hd.S[i][j] - sMin) / (sMax - sMin) : Math.min(1, Hd.A[i][j] * 3.2) ** .7;
+        x.fillStyle = heat(v, col); x.fillRect(MX + j * CS + 1, MY + i * CS + 1, CS - 2, CS - 2); }
+      x.strokeStyle = "#ffffff"; x.lineWidth = 2; x.strokeRect(MX - 1, MY + query * CS - 1, T * CS + 2, CS + 2);
+      if (step === 1 && fill < T * T) { const i = Math.floor(fill / T), j = fill % T; x.strokeStyle = col; x.strokeRect(MX + j * CS, MY + i * CS, CS, CS); }
+      // ---------- right: one query in detail
+      const q = query, A = Hd.A[q];
+      for (let k = 0; k < T; k++) chip(k, tokX(k), RY, k === q);
+      x.fillStyle = "#6f7c99"; x.font = "11px JetBrains Mono, monospace"; x.fillText("8 image-patch tokens", RX, RY + 44); x.fillText("8 text tokens", RX + RW / 2, RY + 44);
+      if (step === 0) { // projections of the query token
+        const pr = Math.min(1, e / 1.2), y0 = 160;
+        bar(tokens[q].e, RX + 180, y0, 260, 56, "#e9eef8", "x"); x.fillStyle = "#6f7c99"; x.fillText(`embedding of "${lab(q)}" (d = 8)`, RX + 180, y0 - 10);
+        const ys = [270, 350, 430];[["Q", Hd.Q[q], "#2ee6c8"], ["K", Hd.K[q], "#7aa7ff"], ["V", Hd.V[q], "#f2c86b"]].forEach(([n, v, cc], i) => {
+          x.globalAlpha = Math.min(1, pr * 3 - i); if (x.globalAlpha > 0) { bar(v, RX + 180, ys[i], 260, 50, cc, n); x.strokeStyle = cc; x.setLineDash([4, 5]); x.beginPath(); x.moveTo(RX + 310, y0 + 56); x.lineTo(RX + 310, ys[i]); x.stroke(); x.setLineDash([]);
+            x.fillStyle = cc; x.fillText(`= W_${n.toLowerCase()} · x`, RX + 460, ys[i] + 30); } x.globalAlpha = 1; });
+        x.beginPath(); x.moveTo(tokX(q), RY - 18); x.lineTo(RX + 310, y0 + 56); x.strokeStyle = "#ffffff55"; x.stroke();
+      } else if (step === 4) { // four heads at once
+        heads.forEach((hh, h) => { const ox = RX + (h % 2) * 300, oy = 80 + Math.floor(h / 2) * 210, cs = 11;
+          x.fillStyle = HC[h]; x.font = "12px JetBrains Mono, monospace"; x.fillText(`head ${h + 1} · ${HEADS[h]}`, ox, oy - 8);
+          for (let i = 0; i < T; i++) for (let j = 0; j < T; j++) { x.fillStyle = heat(Math.min(1, hh.A[i][j] * 3.2) ** .7, HC[h]); x.fillRect(ox + j * cs, oy + i * cs, cs - 1, cs - 1); }
+          x.strokeStyle = "#fff"; x.lineWidth = 1.5; x.strokeRect(ox - 1, oy + q * cs - 1, T * cs + 1, cs + 1);
+          const top = hh.A[q].map((v, k) => [v, k]).sort((a, b) => b[0] - a[0])[0]; x.fillStyle = "#a9b4cc"; x.font = "11px JetBrains Mono, monospace"; x.fillText(`"${lab(q)}" → ${lab(top[1])} ${(top[0] * 100).toFixed(0)}%`, ox + 186, oy + 40); });
+        x.fillStyle = "#e9eef8"; x.font = "13px JetBrains Mono, monospace"; x.fillText("concat(head₁…head₄) · W_o  →  next layer", RX, 520);
+      } else { // beams from query to keys
+        const qx = tokX(q), mx = Math.max(...A);
+        for (let k = 0; k < T; k++) { const w = A[k] / mx, kx = tokX(k); if (k === q) continue; const vis = step === 1 ? .25 : w;
+          x.strokeStyle = heat(vis, col); x.lineWidth = 1 + (step >= 2 ? 7 * w : 1); x.beginPath(); x.moveTo(qx, RY - 18); x.bezierCurveTo(qx, RY - 140 - 160 * w, kx, RY - 140 - 160 * w, kx, RY - 18); x.stroke(); }
+        if (step >= 2) { const top = A.map((v, k) => [v, k]).sort((a, b) => b[0] - a[0]).slice(0, 4);
+          top.forEach(([v, k], i) => { x.fillStyle = col; x.font = "600 13px JetBrains Mono, monospace"; x.fillText(`${(v * 100).toFixed(0)}%`, tokX(k) - 12, RY - 26 - (i % 2) * 16); }); }
+        if (step === 3) { // output vector = Σ a_k v_k, built up over time
+          const pr = Math.min(1, e / 2), out = new Array(D).fill(0); A.forEach((a, k) => { if (k / T <= pr) Hd.V[k].forEach((v, j) => (out[j] += a * v)); });
+          bar(out, RX + 180, 70, 260, 60, col, "z"); x.fillStyle = "#a9b4cc"; x.font = "12px JetBrains Mono, monospace"; x.fillText(`z = Σₖ a(${lab(q)},k) · vₖ`, RX + 180, 56);
+        }
+      }
+      // equation panel text
+      const top = A.map((v, k) => [v, k]).sort((a, b) => b[0] - a[0])[0], s = Hd.S[q][top[1]];
+      info.innerHTML = [
+        `<b>${STEPS[step]}</b>`,
+        step === 0 ? `q = W<sub>q</sub>x, k = W<sub>k</sub>x, v = W<sub>v</sub>x for the token <i>${esc(lab(q))}</i>` :
+        step === 1 ? `s(${esc(lab(q))}, ${esc(lab(top[1]))}) = q·k / √8 = <b>${s.toFixed(2)}</b>` :
+        step === 2 ? `a = softmax(s) → <i>${esc(lab(q))}</i> attends most to <i>${esc(lab(top[1]))}</i>: <b>${(top[0] * 100).toFixed(1)} %</b>` :
+        step === 3 ? `z = Σ a<sub>k</sub> v<sub>k</sub>, a new vector for <i>${esc(lab(q))}</i> that now carries what it looked at` :
+        `4 heads look for different things at once: colour, texture, position, mixed`,
+      ].join("<br>");
+    };
+    setStep(0); requestAnimationFrame(draw);
+  })();
+
   /* ---------------------------------------------------------- source link under every image */
   $$("figure[data-img]").forEach((f) => { const i = I[f.dataset.img]; if (i) f.insertAdjacentHTML("beforeend", srcLink(i)); });
 
   /* ---------------------------------------------------------- credits */
   $("#credits").innerHTML = Object.values(I).map((i) => `<li class="mono small"><a href="${esc(i.page)}" target="_blank" rel="noopener">${esc(i.credit)}</a></li>`).join("");
+  /* ---------------------------------------------------------- FX: 3D tilt, depth reveal, popups, 3D CT volume */
+  const fine = matchMedia("(pointer: fine)").matches;
+
+  // 3D tilt with a moving glare, on cards and panels
+  if (fine && !reduce) $$(".creds li, .skills li, .cards > *, .timeline > li, .panel, .scanner").forEach((el) => {
+    el.classList.add("tilt"); const big = el.matches(".panel, .scanner"), A = big ? 3 : 8;
+    el.addEventListener("pointermove", (e) => { const r = el.getBoundingClientRect(), px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height;
+      el.style.setProperty("--rx", `${(0.5 - py) * A}deg`); el.style.setProperty("--ry", `${(px - 0.5) * A}deg`);
+      el.style.setProperty("--gx", `${px * 100}%`); el.style.setProperty("--gy", `${py * 100}%`); el.classList.add("hot"); });
+    el.addEventListener("pointerleave", () => { el.style.setProperty("--rx", "0deg"); el.style.setProperty("--ry", "0deg"); el.classList.remove("hot"); });
+  });
+
+  // sections rise into place in 3D as they scroll in
+  if (!reduce) { const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { rootMargin: "0px 0px -8% 0px" });
+    $$(".block > *").forEach((el) => { el.classList.add("rise"); io.observe(el); }); }
+
+  // popup (one dialog for everything)
+  const dlg = document.createElement("dialog"); dlg.className = "pop"; dlg.innerHTML = `<button class="pop-x" aria-label="Close">×</button><div class="pop-body"></div>`; document.body.append(dlg);
+  const body = dlg.querySelector(".pop-body");
+  const openPop = (html, wide) => { body.innerHTML = html; dlg.classList.toggle("wide", !!wide); dlg.showModal(); };
+  dlg.querySelector(".pop-x").onclick = () => dlg.close();
+  dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
+
+  // image popups: a live, full-size copy of any figure canvas
+  $$("figure.panel[data-img] .stage canvas, .scanner canvas").forEach((cv) => {
+    const fig = cv.closest("figure"), btn = document.createElement("button"); btn.className = "zoom mini"; btn.type = "button"; btn.setAttribute("aria-label", "Open large view"); btn.textContent = "⤢";
+    (cv.parentElement).append(btn); if (getComputedStyle(cv.parentElement).position === "static") cv.parentElement.style.position = "relative";
+    btn.onclick = () => {
+      const head = fig.querySelector(".panel-head span, .scope-head span:nth-child(2)")?.textContent || "";
+      const cap = fig.querySelector("figcaption")?.textContent || "", src = fig.querySelector(".src")?.outerHTML || "";
+      openPop(`<p class="eyebrow mono">${esc(head)}</p><canvas class="pop-cv"></canvas><p class="mono pop-cap">${esc(cap)}</p>${src}`, true);
+      const pc = body.querySelector(".pop-cv"); pc.width = cv.width; pc.height = cv.height; const px = pc.getContext("2d");
+      const tick = () => { if (!dlg.open || !body.contains(pc)) return; try { px.drawImage(cv, 0, 0); } catch {} requestAnimationFrame(tick); }; tick();
+    };
+  });
+
+  // credential popups: the matching career entry
+  const tl = $$(".timeline > li"), map = [[0], [1], [2], [3], [4, 5]];
+  $$(".creds li").forEach((li, i) => { li.tabIndex = 0; li.setAttribute("role", "button");
+    const go = () => { if (!map[i]) return document.querySelector("#publications").scrollIntoView({ behavior: "smooth" });
+      openPop(`<p class="eyebrow mono">Career</p><ol class="timeline pop-tl">${map[i].map((k) => `<li>${tl[k]?.innerHTML || ""}</li>`).join("")}</ol>`); };
+    li.onclick = go; li.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } }; });
+
+  // publication popups
+  $("#pubs")?.addEventListener("click", (e) => {
+    if (e.target.closest("a")) return; const li = e.target.closest("li.pub"); if (!li) return;
+    const t = li.querySelector(".t")?.textContent, p = S.publications.find((q) => q.t === t); if (!p) return;
+    const tags = { emg: "EMG & prosthetics", eeg: "EEG & BCI", ml: "Machine learning", hw: "Hardware", phys: "Physiology", img: "Imaging" };
+    openPop(`<p class="eyebrow mono">${esc(p.y)} · ${esc(p.v)}</p><h3 class="pop-t">${esc(p.t)}</h3>${p.a ? `<p class="pop-a">${esc(p.a)}</p>` : ""}
+      <ul class="chips mono">${(p.tags || []).map((k) => `<li>${esc(tags[k] || k)}</li>`).join("")}${p.star ? "<li>★ selected</li>" : ""}</ul>
+      ${p.doi ? `<p><a class="btn primary" href="https://doi.org/${esc(p.doi)}" target="_blank" rel="noopener">Read the paper ↗</a> <span class="mono pop-doi">doi:${esc(p.doi)}</span></p>` : ""}`);
+  });
+
+  // 3D CT volume: the 34 real slices stacked in depth, drag to rotate
+  (() => {
+    const fig = $(".ct-viewer"), S2 = I.ctseries; if (!fig || !S2) return;
+    const head = fig.querySelector(".panel-head span:last-child"), b = document.createElement("button");
+    b.className = "mini"; b.id = "ct-3d"; b.setAttribute("aria-pressed", "false"); b.textContent = "3D"; head.prepend(b, " ");
+    const stage = fig.querySelector(".stage"), vol = document.createElement("div"); vol.className = "vol3d"; vol.hidden = true;
+    vol.innerHTML = `<canvas width="900" height="900"></canvas><p class="vol-hint mono">drag to rotate · 34 real axial slices, rendered in 3D</p>`; stage.append(vol);
+    const vc = vol.querySelector("canvas"), vx = vc.getContext("2d"), sl = []; let built = false, rx = 58, rz = -25, auto = true, raf;
+    const build = async () => { built = true;
+      await Promise.all(S2.slices.map(async (u, k) => { let im; try { im = await load(u); } catch { return; }
+        const cv = document.createElement("canvas"); cv.width = cv.height = 320; const cx = cv.getContext("2d"); cx.drawImage(im, 0, 0, 320, 320);
+        try { const d = cx.getImageData(0, 0, 320, 320); for (let i = 0; i < d.data.length; i += 4) { const p = i / 4, px = p % 320 - 160, py = (p / 320 | 0) - 160, inside = px * px + py * py < 140 * 140;
+          const v = inside ? d.data[i] : 0, t = k / 33, bone = v > 205;
+          if (v < 70) { d.data[i + 3] = 0; continue; }
+          d.data[i] = bone ? 235 : 46 + 132 * t; d.data[i + 1] = bone ? 240 : 230 - 90 * t; d.data[i + 2] = bone ? 255 : 200 + 55 * t; d.data[i + 3] = bone ? 70 : 26 + 60 * (v - 70) / 135; } cx.putImageData(d, 0, 0); } catch {}
+        sl[k] = cv; })); };
+    const render = () => { const W = 900, N = S2.slices.length, a = rx * Math.PI / 180, r = rz * Math.PI / 180, dz = 9.5;
+      vx.setTransform(1, 0, 0, 1, 0, 0); vx.fillStyle = "#010309"; vx.fillRect(0, 0, W, W);
+      const c = Math.cos(r), s = Math.sin(r), ca = Math.cos(a), sa = Math.sin(a), sc = 1.55;
+      for (let k = 0; k < N; k++) { const cv = sl[k]; if (!cv) continue; const z = (k - (N - 1) / 2) * dz;
+        // plane at height z: rotate about the vertical axis, tilt towards the viewer (orthographic)
+        vx.setTransform(sc * c, sc * s * ca, -sc * s, sc * c * ca, W / 2, W / 2 - z * sa * sc);
+        const cur = k === +$("#ct-slice").value - 1; vx.globalAlpha = cur ? 1 : .9; vx.drawImage(cv, -160, -160);
+        if (cur) { vx.strokeStyle = "#2ee6c8"; vx.lineWidth = 2 / sc; vx.strokeRect(-150, -150, 300, 300); vx.globalAlpha = .5; vx.drawImage(cv, -160, -160); } }
+      vx.globalAlpha = 1; vx.setTransform(1, 0, 0, 1, 0, 0); };
+    const spin = () => { if (auto) rz += 0.3; render(); raf = requestAnimationFrame(spin); };
+    b.onclick = () => { const on = vol.hidden; vol.hidden = !on; b.setAttribute("aria-pressed", on); if (on) { if (!built) build(); spin(); } else cancelAnimationFrame(raf); };
+    let drag = null; vol.addEventListener("pointerdown", (e) => { drag = [e.clientX, e.clientY, rx, rz]; auto = false; vol.setPointerCapture(e.pointerId); });
+    vol.addEventListener("pointermove", (e) => { if (!drag) return; rz = drag[3] + (e.clientX - drag[0]) * 0.5; rx = Math.max(0, Math.min(89, drag[2] - (e.clientY - drag[1]) * 0.4)); });
+    vol.addEventListener("pointerup", () => (drag = null));
+  })();
+
+  /* ---------------------------------------------------------- floating "Want to collaborate?" */
+  (() => {
+    const fab = document.createElement("div"); fab.className = "collab";
+    fab.innerHTML = `<button class="collab-btn" aria-expanded="false" aria-controls="collab-card"><span class="pulse"></span>Want to collaborate?</button>
+      <form class="collab-card" id="collab-card" hidden>
+        <button type="button" class="collab-x" aria-label="Close">×</button>
+        <p class="eyebrow mono">Get in touch</p>
+        <h3>Let's work together</h3>
+        <p class="small">Research collaboration, joining a project, an invited talk or teaching. Your message goes straight to my inbox.</p>
+        <div class="collab-kind mono" role="radiogroup" aria-label="Topic">
+          <label><input type="radio" name="k" value="Research collaboration" checked><span>Collaborate</span></label>
+          <label><input type="radio" name="k" value="Work with me"><span>Work with me</span></label>
+          <label><input type="radio" name="k" value="Invited talk / teaching"><span>Talk · teaching</span></label>
+        </div>
+        <input name="n" placeholder="Your name" autocomplete="name" required>
+        <input name="o" placeholder="Organisation (optional)" autocomplete="organization">
+        <textarea name="m" rows="4" placeholder="What would you like to work on?" required></textarea>
+        <button class="btn primary" type="submit">Send email ✉</button>
+        <p class="mono small collab-mail"></p>
+      </form>`;
+    document.body.append(fab);
+    const btn = fab.querySelector(".collab-btn"), card = fab.querySelector(".collab-card"), mail = S.email;
+    fab.querySelector(".collab-mail").innerHTML = mail ? `or write to <a href="mailto:${esc(mail)}">${esc(mail)}</a>` : "";
+    const show = (on) => { card.hidden = !on; btn.setAttribute("aria-expanded", on); fab.classList.toggle("open", on); if (on) card.querySelector("[name=n]").focus(); };
+    btn.onclick = () => show(card.hidden); fab.querySelector(".collab-x").onclick = () => show(false);
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !card.hidden) show(false); });
+    card.onsubmit = (e) => { e.preventDefault(); if (!mail) return; const f = new FormData(card);
+      const sub = `${f.get("k")}: ${f.get("n")}${f.get("o") ? " (" + f.get("o") + ")" : ""}`;
+      location.href = `mailto:${mail}?subject=${encodeURIComponent(sub)}&body=${encodeURIComponent(f.get("m") + "\n\n— " + f.get("n"))}`; };
+    $$('a[href="#contact"]').forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); show(true); }));
+  })();
+
 })();
