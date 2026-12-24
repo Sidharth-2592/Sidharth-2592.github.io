@@ -485,3 +485,9 @@ dialog.pop[open] { animation: popin .45s cubic-bezier(.16,.84,.24,1); }
 @media (max-width: 900px) { .chunk-grid { grid-template-columns: 1fr; } .chunk-side { border-left: 0; border-top: 1px solid var(--line); } }
 
 #sig-r3[hidden] { display: none !important; }
+
+/* ---------- heading word reveal */
+h2.words { perspective: 600px; }
+h2.words .w { display: inline-block; opacity: 0; transform: translateY(.55em) rotateX(-70deg); transform-origin: 50% 100%; filter: blur(4px);
+  transition: opacity .7s, transform .9s cubic-bezier(.16,.84,.24,1), filter .7s; transition-delay: calc(var(--i) * 45ms); }
+h2.words.in .w { opacity: 1; transform: none; filter: none; }

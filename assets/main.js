@@ -1091,4 +1091,15 @@
     upd(); requestAnimationFrame(draw);
   })();
 
+  /* ---------------------------------------------------------- section headings: words rise in 3D */
+  if (!reduce && "IntersectionObserver" in window) {
+    const split = (el) => { let i = 0; const walk = (n) => { [...n.childNodes].forEach((ch) => {
+      if (ch.nodeType === 3) { const f = document.createDocumentFragment(); ch.textContent.split(/(\s+)/).forEach((w) => { if (!w) return;
+        if (/^\s+$/.test(w)) f.append(w); else { const s = document.createElement("span"); s.className = "w"; s.style.setProperty("--i", i++); s.textContent = w; f.append(s); } }); ch.replaceWith(f); }
+      else if (ch.nodeType === 1) walk(ch); }); }; walk(el); };
+    const hs = $$("main h2"); hs.forEach((h) => { split(h); h.classList.add("words"); });
+    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: .3 });
+    hs.forEach((h) => io.observe(h));
+  }
+
 })();
