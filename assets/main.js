@@ -66,21 +66,6 @@
     draw();
   })();
 
-  /* ---------------------------------------------------------- count-up stats */
-  const ieee = S.publications.filter((p) => /^IEEE (Trans|Sensors)/.test(p.v)).length;
-  const years = new Set(S.publications.map((p) => p.y));
-  $("#n-pubs").dataset.to = S.publications.length;
-  $("#n-ieee").dataset.to = ieee;
-  const minY = Math.min(...years), maxY = Math.max(...years);
-  const yrs = $$(".stats .count")[2]; if (yrs && isFinite(minY)) yrs.dataset.to = maxY - minY;
-  const counted = new IntersectionObserver((es) => es.forEach((e) => {
-    if (!e.isIntersecting) return; counted.unobserve(e.target);
-    const el = e.target, to = +el.dataset.to, t0 = performance.now();
-    const f = (now) => { const p = Math.min(1, (now - t0) / 1400); el.textContent = Math.round(to * (1 - (1 - p) ** 3)); if (p < 1) requestAnimationFrame(f); };
-    reduce ? (el.textContent = to) : requestAnimationFrame(f);
-  }));
-  $$(".count").forEach((el) => counted.observe(el));
-
   /* ---------------------------------------------------------- image loading helper (CORS for live processing) */
   const load = (src) => new Promise((ok, bad) => { const im = new Image(); im.crossOrigin = "anonymous"; im.onload = () => ok(im); im.onerror = bad; im.src = src; });
   const I = S.images || {};
