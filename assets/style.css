@@ -385,3 +385,9 @@ dialog.pop[open] { animation: popin .45s cubic-bezier(.16,.84,.24,1); }
 .collab-card h3 { font-size: 1.15rem; } .collab-card .small { font-size: .82rem; }
 .collab-card input:not([type=radio]), .collab-card textarea { padding: 8px 10px; font-size: .9rem; }
 .collab-x { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: #0b1220; color: var(--ink); top: 12px; right: 12px; font-size: 1.2rem; }
+.creds { grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 760px; }
+.creds b { font-size: .92rem; }
+.creds li.phd-card { border-color: #b28cff77; background: linear-gradient(180deg, #1a1236cc, #0b0a1ccc); }
+.creds li.phd-card b { color: #d9c8ff; }
+@media (max-width: 1100px) { .creds { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.collab-card[hidden], .vol3d[hidden] { display: none !important; }
