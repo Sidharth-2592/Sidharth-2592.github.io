@@ -519,3 +519,4 @@ h2.words.in .w { opacity: 1; transform: none; filter: none; }
 .orbit { perspective: 1700px; height: 120px; }
 .orbit-ring span { transform: rotateY(calc(var(--k) * 360deg / 14)) translateZ(min(30vw, 330px)); font-size: .85rem; }
 @keyframes orbit { from { transform: rotateX(-3deg) rotateY(0); } to { transform: rotateX(-3deg) rotateY(-360deg); } }
+.vx-steps { list-style: none; padding-left: 0; } .vx-steps > li::marker { content: ""; }
