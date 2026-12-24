@@ -543,3 +543,14 @@ h2.words.in .w { opacity: 1; transform: none; filter: none; }
 @keyframes pulse { 50% { opacity: .55; } }
 @media (max-width: 700px) { .ad-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; } .ad-scroll #adc { width: 760px; max-width: none; } }
 .collab-mail .copy-mail { margin-left: 6px; padding: 2px 8px; font-size: .7rem; }
+
+/* ---------- print: clean CV-style page */
+@media print {
+  #field, .glow, .intro, .progress, .dots, .collab, .menu-btn, .orbit, .skip, .nav nav { display: none !important; }
+  html, body { background: #fff !important; color: #111 !important; }
+  .nav { position: static !important; background: none !important; border: 0 !important; }
+  h1, h2, h3, p, li, a, span, b { color: #111 !important; -webkit-text-fill-color: #111 !important; text-shadow: none !important; }
+  .panel, .creds li, .timeline > li, .flip { break-inside: avoid; box-shadow: none !important; background: #fff !important; border-color: #ccc !important; }
+  h2.words .w { opacity: 1 !important; transform: none !important; filter: none !important; }
+  a[href^="http"]::after { content: " (" attr(href) ")"; font-size: .75em; color: #555; }
+}
