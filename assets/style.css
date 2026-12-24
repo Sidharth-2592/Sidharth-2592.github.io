@@ -536,3 +536,8 @@ h2.words.in .w { opacity: 1; transform: none; filter: none; }
 .intro.skip, html.seen .intro { display: none; }
 @media (prefers-reduced-motion: reduce) { .intro { display: none; } }
 .skip { position: fixed; left: 12px; top: -60px; z-index: 200; padding: 10px 16px; border-radius: 10px; background: #2ee6c8; color: #04070d; font-weight: 600; transition: top .2s; } .skip:focus { top: 12px; }
+
+/* ---------- DoD wearable illustration */
+.panel.ad { margin-top: 18px; } #adc { width: 100%; height: auto; display: block; background: radial-gradient(80% 120% at 15% 50%, #2ee6c80d, transparent 60%); }
+.ad-ok, .ad-alert { font-size: .75rem; padding: 4px 10px; border-radius: 999px; } .ad-ok { color: #2ee6c8; background: #2ee6c814; } .ad-alert { color: #ff7a9a; background: #ff7a9a1f; animation: pulse 1s infinite; }
+@keyframes pulse { 50% { opacity: .55; } }

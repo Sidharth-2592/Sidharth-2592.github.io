@@ -1107,4 +1107,37 @@
     hs.forEach((h) => io.observe(h));
   }
 
+  /* ---------------------------------------------------------- DoD wearable: autonomic dysreflexia illustration */
+  (() => { const c = $("#adc"); if (!c) return; const x = c.getContext("2d"), W = 1400, H = 420, st = $("#ad-state");
+    let vis = false; new IntersectionObserver((es) => (vis = es[0].isIntersecting)).observe(c);
+    const ecg = (q) => 1.0 * Math.exp(-((q - .3) ** 2) / .00018) - .2 * Math.exp(-((q - .27) ** 2) / .0001) + .12 * Math.exp(-((q - .12) ** 2) / .0012) + .25 * Math.exp(-((q - .55) ** 2) / .003);
+    const torso = () => { x.save(); x.translate(200, 30);
+      x.strokeStyle = "#7aa7ff55"; x.lineWidth = 2; x.fillStyle = "#0b1424";
+      x.beginPath(); x.ellipse(0, 40, 34, 42, 0, 0, 7); x.fill(); x.stroke(); // head
+      x.beginPath(); x.moveTo(-16, 80); x.lineTo(-18, 104); x.quadraticCurveTo(-120, 112, -138, 160); x.lineTo(-150, 360); x.lineTo(150, 360); x.lineTo(138, 160); x.quadraticCurveTo(120, 112, 18, 104); x.lineTo(16, 80); x.closePath(); x.fill(); x.stroke();
+      x.strokeStyle = "#7aa7ff22"; x.beginPath(); x.moveTo(0, 110); x.lineTo(0, 300); x.stroke(); // sternum line
+      x.restore(); };
+    const draw = (now) => { requestAnimationFrame(draw); if (!vis) return; const t = now / 1000, ep = (t % 16) > 9 && (t % 16) < 14; // episode window
+      x.clearRect(0, 0, W, H); torso();
+      // stellate ganglia (base of neck, either side) and the wearable on the upper chest
+      for (const sx of [-34, 34]) { const g = 6 + 3 * Math.sin(t * 4); x.fillStyle = ep ? "#ff7a9a" : "#f2c86b"; x.shadowColor = x.fillStyle; x.shadowBlur = ep ? 22 : 10; x.beginPath(); x.arc(200 + sx, 138, g, 0, 7); x.fill(); }
+      x.shadowBlur = 0; x.fillStyle = "#a9b4cc"; x.font = "18px JetBrains Mono, monospace"; x.fillText("stellate ganglia", 252, 130);
+      x.fillStyle = "#13233a"; x.strokeStyle = "#2ee6c8"; x.lineWidth = 2; x.beginPath(); x.roundRect(150, 168, 100, 46, 10); x.fill(); x.stroke();
+      x.fillStyle = "#2ee6c8"; x.fillText("wearable", 166, 196); x.beginPath(); x.arc(240, 178, 3 + (Math.sin(t * 8) > 0 ? 1.5 : 0), 0, 7); x.fill();
+      // radio link to the traces
+      x.strokeStyle = "#2ee6c855"; x.setLineDash([5, 7]); x.lineDashOffset = -t * 40; x.beginPath(); x.moveTo(252, 190); x.bezierCurveTo(340, 190, 360, 120, 440, 110); x.stroke(); x.setLineDash([]);
+      // traces
+      const X0 = 450, X1 = W - 30, hr = ep ? 52 : 74, span = 4;
+      x.fillStyle = "#ff7a9a"; x.fillText(`ECG · ${hr} bpm`, X0, 40);
+      x.strokeStyle = "#ff7a9a"; x.lineWidth = 2; x.beginPath();
+      for (let px = X0; px <= X1; px += 2) { const tt = t - (X1 - px) / (X1 - X0) * span, v = ecg(((tt * hr / 60) % 1 + 1) % 1); const y = 140 - v * 70; px === X0 ? x.moveTo(px, y) : x.lineTo(px, y); } x.stroke();
+      x.fillStyle = "#b28cff"; x.fillText("sympathetic band (high-frequency, from the same electrodes)", X0, 210);
+      x.strokeStyle = "#b28cff"; x.lineWidth = 1; x.beginPath();
+      for (let px = X0; px <= X1; px += 1.5) { const tt = t - (X1 - px) / (X1 - X0) * span, burst = Math.max(0, Math.sin(tt * 2.3)) ** 6 * ((tt % 16) > 9 && (tt % 16) < 14 ? 1 : .22);
+        const n = (Math.sin(px * 12.9898 + tt * 78.233) * 43758.5453) % 1; const y = 300 + n * (8 + burst * 80); px === X0 ? x.moveTo(px, y) : x.lineTo(px, y); } x.stroke();
+      if (ep) { x.fillStyle = "rgba(255,122,154,.12)"; x.fillRect(X0, 230, X1 - X0, 140); x.fillStyle = "#ff7a9a"; x.font = "600 20px Inter, sans-serif"; x.fillText("⚠ sympathetic surge + bradycardia → possible dysreflexia episode", X0, 396); }
+      if (st) { const cls = ep ? "ad-alert" : "ad-ok"; if (st.className !== cls) { st.className = cls; st.textContent = ep ? "episode flagged" : "monitoring"; } } };
+    requestAnimationFrame(draw);
+  })();
+
 })();
