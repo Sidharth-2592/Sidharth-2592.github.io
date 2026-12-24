@@ -768,6 +768,7 @@
 
   /* ---------------------------------------------------------- floating "Want to collaborate?" */
   (() => {
+    if (!S.email) return; // shown once an address is set in data.js
     const fab = document.createElement("div"); fab.className = "collab";
     fab.innerHTML = `<button class="collab-btn" aria-expanded="false" aria-controls="collab-card"><span class="pulse"></span>Want to collaborate?</button>
       <form class="collab-card" id="collab-card" hidden>
