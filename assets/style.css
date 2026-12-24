@@ -286,3 +286,22 @@ main { max-width: var(--max); margin: 0 auto; padding: 0 clamp(16px, 4vw, 40px);
 .insts { margin: 14px 0 0; color: var(--ink3); font-size: .74rem; letter-spacing: .04em; max-width: 640px; }
 .creds { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 720px; }
 @media (max-width: 900px) { .creds { grid-template-columns: 1fr 1fr; } }
+
+/* ---------- v4: hero scanner + rotating headline */
+.hero h1 { font-size: clamp(2.6rem, 5.2vw, 4.8rem); }
+.rot { display: inline-block; transition: opacity .35s, transform .35s, filter .35s; }
+.rot.out { opacity: 0; transform: translateY(.25em); filter: blur(6px); }
+.caret { display: inline-block; width: .08em; height: .9em; margin-left: .08em; vertical-align: -.08em; background: var(--teal); animation: blink 1s steps(1) infinite; }
+.lede { font-size: 1.04rem; }
+.lede b { background: linear-gradient(transparent 62%, #2ee6c829 0); }
+.scanner { margin: 0; border: 1px solid var(--line); border-radius: var(--r); background: #03060c; overflow: hidden; box-shadow: 0 40px 140px -40px #2ee6c855, 0 0 0 1px #ffffff08 inset; position: relative; }
+.scanner .scope-head { display: flex; align-items: center; gap: 6px; }
+.scanner .sc-right { margin-left: auto; color: var(--teal); }
+#scan { width: 100%; aspect-ratio: 1; display: block; }
+.sc-tabs { display: flex; gap: 4px; padding: 8px 10px; border-top: 1px solid var(--line); }
+.sc-tabs button { flex: 1; font: inherit; font-size: .72rem; color: var(--ink3); background: none; border: 1px solid var(--line); border-radius: 999px; padding: 5px 0; cursor: pointer; transition: .2s; }
+.sc-tabs button[aria-selected="true"] { color: #031016; background: var(--teal); border-color: var(--teal); }
+.lg.raw { color: var(--ink2); } .lg.ai { color: var(--teal); }
+#sc-meta { float: right; color: var(--ink3); }
+.sc-foot { display: flex; justify-content: space-between; gap: 10px; padding: 10px 14px; font-size: .74rem; color: var(--ink3); border-top: 1px solid var(--line); background: #2ee6c80a; }
+.sc-foot b { font-weight: 500; }
