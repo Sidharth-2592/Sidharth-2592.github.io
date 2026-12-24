@@ -381,3 +381,7 @@ dialog.pop[open] { animation: popin .45s cubic-bezier(.16,.84,.24,1); }
 .collab-x { position: absolute; right: 12px; top: 10px; background: none; border: 0; color: var(--ink3); font-size: 1.4rem; cursor: pointer; }
 .collab-mail { margin: 0; color: var(--ink3); } .collab-mail a { color: var(--teal); }
 @media (max-width: 600px) { .collab { right: 14px; bottom: 14px; } .collab-btn { padding: 12px 16px; font-size: .85rem; } }
+.collab-card { width: min(320px, calc(100vw - 32px)); gap: 8px; padding: 18px; max-height: calc(100vh - 110px); overflow: auto; }
+.collab-card h3 { font-size: 1.15rem; } .collab-card .small { font-size: .82rem; }
+.collab-card input:not([type=radio]), .collab-card textarea { padding: 8px 10px; font-size: .9rem; }
+.collab-x { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: #0b1220; color: var(--ink); top: 12px; right: 12px; font-size: 1.2rem; }

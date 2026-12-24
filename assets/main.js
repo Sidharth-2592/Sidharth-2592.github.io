@@ -783,7 +783,7 @@
         </div>
         <input name="n" placeholder="Your name" autocomplete="name" required>
         <input name="o" placeholder="Organisation (optional)" autocomplete="organization">
-        <textarea name="m" rows="4" placeholder="What would you like to work on?" required></textarea>
+        <textarea name="m" rows="3" placeholder="What would you like to work on?" required></textarea>
         <button class="btn primary" type="submit">Send email ✉</button>
         <p class="mono small collab-mail"></p>
       </form>`;
@@ -793,6 +793,7 @@
     const show = (on) => { card.hidden = !on; btn.setAttribute("aria-expanded", on); fab.classList.toggle("open", on); if (on) card.querySelector("[name=n]").focus(); };
     btn.onclick = () => show(card.hidden); fab.querySelector(".collab-x").onclick = () => show(false);
     document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !card.hidden) show(false); });
+    document.addEventListener("pointerdown", (e) => { if (!card.hidden && !fab.contains(e.target)) show(false); });
     card.onsubmit = (e) => { e.preventDefault(); if (!mail) return; const f = new FormData(card);
       const sub = `${f.get("k")}: ${f.get("n")}${f.get("o") ? " (" + f.get("o") + ")" : ""}`;
       location.href = `mailto:${mail}?subject=${encodeURIComponent(sub)}&body=${encodeURIComponent(f.get("m") + "\n\n— " + f.get("n"))}`; };
