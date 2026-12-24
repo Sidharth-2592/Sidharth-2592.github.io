@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sidharth Pancholi — Medical Imaging, AI & Biomedical Signal Processing</title>
+<meta name="description" content="Sidharth Pancholi, Senior Research Scientist in Bangalore: ophthalmic imaging (OCT, fundus), medical imaging (CT, MRI, X-ray), modern AI and LLM/VLM fine-tuning, classical algorithms, biomedical signal processing, brain–computer interfaces and prosthetics.">
+<meta property="og:title" content="Sidharth Pancholi — Medical Imaging, AI & Neural Interfaces">
+<meta property="og:description" content="Ophthalmic imaging, medical AI, LLM/VLM fine-tuning, EEG/EMG, brain–computer interfaces and prosthetics.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#05080f">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,500;9..144,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"Person","name":"Sidharth Pancholi","jobTitle":"Senior Research Scientist","address":{"@type":"PostalAddress","addressLocality":"Bangalore","addressCountry":"IN"},
+ "knowsAbout":["Ophthalmic imaging","Optical coherence tomography","Fundus imaging","Medical imaging","Large language model fine-tuning","Vision-language models","Biomedical signal processing","Brain–computer interfaces","Prosthetics"],
+ "sameAs":["https://orcid.org/0000-0003-3450-9617","https://dblp.org/pid/190/4145.html"]}
+</script>
+</head>
+<body>
+<canvas id="field" aria-hidden="true"></canvas>
+
+<header class="nav">
+  <a class="brand" href="#top"><span class="brand-mark" aria-hidden="true"></span>Sidharth Pancholi</a>
+  <nav aria-label="Sections">
+    <a href="#eye">Ophthalmic</a>
+    <a href="#radiology">Radiology</a>
+    <a href="#ai">AI</a>
+    <a href="#neuro">Neuro &amp; BCI</a>
+    <a href="#hardware">Hardware</a>
+    <a href="#publications">Publications</a>
+  </nav>
+</header>
+
+<main id="top">
+  <!-- ============================================================ HERO -->
+  <section class="hero">
+    <div class="hero-text">
+      <p class="eyebrow mono">Senior Research Scientist · Medical Innovation · Bangalore</p>
+      <h1>From <em>photons</em> and <em>microvolts</em> to clinical insight.</h1>
+      <p class="lede">I am <b>Sidharth Pancholi</b>. I build algorithms that see and listen to the body — <b>OCT and fundus</b> imaging of the eye, <b>CT, MRI and X-ray</b>, and the electrical language of muscle and brain — using everything from classical signal processing to fine-tuned <b>LLMs and vision-language models</b>.</p>
+      <div class="cta">
+        <a class="btn primary" href="#publications">Publications</a>
+        <a class="btn" href="https://orcid.org/0000-0003-3450-9617" target="_blank" rel="noopener">ORCID</a>
+        <a class="btn" href="https://scholar.google.com/citations?view_op=search_authors&mauthors=Sidharth+Pancholi" target="_blank" rel="noopener">Google Scholar</a>
+        <a class="btn" href="https://dblp.org/pid/190/4145.html" target="_blank" rel="noopener">dblp</a>
+      </div>
+      <dl class="stats">
+        <div><dt class="count" id="n-pubs" data-to="24">0</dt><dd>papers &amp; preprints</dd></div>
+        <div><dt class="count" id="n-ieee" data-to="13">0</dt><dd>IEEE journal articles</dd></div>
+        <div><dt class="count" data-to="10">0</dt><dd>years of research</dd></div>
+      </dl>
+    </div>
+
+    <figure class="scope" aria-label="Animated EMG and EEG traces">
+      <div class="scope-head mono"><span class="dot"></span>LIVE · EMG / EEG · 1 kHz</div>
+      <canvas id="scope"></canvas>
+      <div class="scope-foot mono"><span>EMG flexor</span><span>EMG extensor</span><span>EEG C3 · Cz · C4</span></div>
+      <div class="decode mono">decoded intent → <b id="intent">hand open</b> <span id="conf">97.4%</span></div>
+    </figure>
+  </section>
+
+  <!-- ============================================================ EXPERTISE -->
+  <section class="expertise" aria-label="Areas of expertise">
+    <ul class="ticker mono">
+      <li>OCT</li><li>Fundus imaging</li><li>Ophthalmic AI</li><li>CT</li><li>MRI</li><li>X-ray</li><li>LLM fine-tuning</li><li>Vision-language models</li><li>Classical algorithms</li><li>Image processing</li><li>Signal processing</li><li>EEG</li><li>EMG</li><li>Brain–computer interfaces</li><li>Neuroscience</li><li>Prosthetics</li><li>Biosensor hardware</li>
+    </ul>
+  </section>
+
+  <!-- ============================================================ OPHTHALMIC -->
+  <section id="eye" class="block">
+    <p class="eyebrow mono">Ophthalmic imaging</p>
+    <h2>The eye is a window — <em>OCT and fundus</em> let algorithms look through it.</h2>
+    <p class="sub">Retinal layers measured to the micron, vessels traced across the fundus, disease graded at scale. Below, two classical algorithms run <b>live in your browser</b> on real, openly licensed images.</p>
+
+    <div class="lab">
+      <figure class="panel wide">
+        <div class="panel-head mono"><span>OCT B-scan · live layer segmentation</span><button class="mini" id="oct-toggle" aria-pressed="true">overlay on</button></div>
+        <div class="stage"><canvas id="oct" aria-label="Retinal OCT scan with detected ILM and RPE boundaries"></canvas><div class="scanline"></div></div>
+        <figcaption class="mono"><i class="key k1"></i>ILM (inner limiting membrane) <i class="key k2"></i>RPE (retinal pigment epithelium) · per-column gradient + intensity search, smoothed</figcaption>
+      </figure>
+
+      <figure class="panel">
+        <div class="panel-head mono"><span>Fundus · vessel enhancement</span>
+          <span class="seg-btns" role="group" aria-label="Fundus view">
+            <button class="mini" data-fv="raw" aria-pressed="false">raw</button><button class="mini" data-fv="green" aria-pressed="false">green</button><button class="mini" data-fv="vessels" aria-pressed="true">vessels</button>
+          </span></div>
+        <div class="stage round"><canvas id="fundus" aria-label="Fundus photograph with vessel map"></canvas></div>
+        <figcaption class="mono">green channel → background subtraction → contrast stretch</figcaption>
+      </figure>
+
+      <figure class="panel">
+        <div class="panel-head mono"><span>Diabetic retinopathy · screening</span></div>
+        <div class="stage round"><canvas id="drc" aria-label="Fundus photograph with diabetic retinopathy and detected bright-lesion candidates"></canvas></div>
+        <figcaption class="mono"><i class="key k3"></i>bright-lesion candidates (exudate-like) · top-hat on green channel, optic disc excluded</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ============================================================ RADIOLOGY -->
+  <section id="radiology" class="block">
+    <p class="eyebrow mono">Medical imaging</p>
+    <h2><em>CT, MRI and X-ray</em> — structure, contrast and the models that read them.</h2>
+    <div class="rad">
+      <figure class="panel">
+        <div class="panel-head mono"><span>CT · window / level</span></div>
+        <div class="stage dark"><img id="ct" alt="Head CT slices" loading="lazy"></div>
+        <label class="wl mono">window <input type="range" id="wl" min="40" max="220" value="120" aria-label="CT window"></label>
+      </figure>
+      <figure class="panel">
+        <div class="panel-head mono"><span>MRI · sagittal T1</span></div>
+        <div class="stage dark"><img id="mri" alt="Sagittal head MRI" loading="lazy"><div class="mri-roi" aria-hidden="true"></div></div>
+        <figcaption class="mono">illustrative ROI · brain anatomy · source localisation · Alzheimer's XAI</figcaption>
+      </figure>
+      <figure class="panel">
+        <div class="panel-head mono"><span>X-ray · chest PA</span></div>
+        <div class="stage dark"><img id="xray" alt="Chest X-ray" loading="lazy"><div class="heat" aria-hidden="true"></div></div>
+        <figcaption class="mono">illustrative attention overlay · findings → report</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ============================================================ AI -->
+  <section id="ai" class="block">
+    <p class="eyebrow mono">Modern AI · Classical algorithms</p>
+    <h2>Fine-tuned <em>vision-language models</em> that write the report — and classical methods that keep them honest.</h2>
+    <div class="ai-grid">
+      <figure class="panel vlm">
+        <svg viewBox="0 0 760 300" role="img" aria-label="Vision-language model pipeline: image encoder, projector, LLM with LoRA adapters, generated report">
+          <defs>
+            <linearGradient id="gA" x1="0" x2="1"><stop offset="0" stop-color="#2ee6c8"/><stop offset="1" stop-color="#7aa7ff"/></linearGradient>
+            <linearGradient id="gB" x1="0" x2="1"><stop offset="0" stop-color="#7aa7ff"/><stop offset="1" stop-color="#b28cff"/></linearGradient>
+          </defs>
+          <g class="node"><rect x="10" y="90" width="120" height="120" rx="14"/><text x="70" y="232" class="lbl">OCT · fundus · CT</text>
+            <g class="mini-oct"><path d="M24 140 C 50 130, 80 160, 116 146" /><path d="M24 156 C 50 148, 80 176, 116 162"/><path d="M24 172 C 50 166, 80 190, 116 178"/></g></g>
+          <path class="flow" d="M136 150 H 176" />
+          <g class="node"><rect x="180" y="80" width="130" height="140" rx="14"/><text x="245" y="110" class="ttl">Vision encoder</text>
+            <g class="patches">
+              <rect x="200" y="124" width="22" height="22"/><rect x="226" y="124" width="22" height="22"/><rect x="252" y="124" width="22" height="22"/><rect x="278" y="124" width="22" height="22"/>
+              <rect x="200" y="150" width="22" height="22"/><rect x="226" y="150" width="22" height="22"/><rect x="252" y="150" width="22" height="22"/><rect x="278" y="150" width="22" height="22"/>
+              <rect x="200" y="176" width="22" height="22"/><rect x="226" y="176" width="22" height="22"/><rect x="252" y="176" width="22" height="22"/><rect x="278" y="176" width="22" height="22"/>
+            </g></g>
+          <path class="flow" d="M316 150 H 356" />
+          <g class="node"><rect x="360" y="110" width="70" height="80" rx="12"/><text x="395" y="156" class="ttl sm">proj</text></g>
+          <path class="flow" d="M434 150 H 474" />
+          <g class="node llm"><rect x="478" y="60" width="140" height="180" rx="16"/><text x="548" y="88" class="ttl">LLM</text>
+            <g class="layers"><rect x="496" y="102" width="104" height="16" rx="4"/><rect x="496" y="126" width="104" height="16" rx="4"/><rect x="496" y="150" width="104" height="16" rx="4"/><rect x="496" y="174" width="104" height="16" rx="4"/><rect x="496" y="198" width="104" height="16" rx="4"/></g>
+            <g class="lora"><rect x="604" y="104" width="10" height="12" rx="2"/><rect x="604" y="152" width="10" height="12" rx="2"/><rect x="604" y="200" width="10" height="12" rx="2"/></g>
+            <text x="548" y="258" class="lbl">LoRA / QLoRA · instruction tuning</text></g>
+          <path class="flow" d="M622 150 H 652" />
+          <g class="report"><rect x="656" y="70" width="96" height="160" rx="12"/>
+            <text x="668" y="96" class="rep b">Findings</text>
+            <text x="668" y="116" class="rep">drusen +</text><text x="668" y="134" class="rep">RNFL thin</text><text x="668" y="152" class="rep">no SRF</text>
+            <text x="668" y="180" class="rep b">Impression</text><text x="668" y="198" class="rep">early AMD</text></g>
+        </svg>
+        <figcaption class="mono">domain-adapted VLM: image tokens + clinical prompt → structured report · evaluated against graders</figcaption>
+      </figure>
+      <ul class="skills">
+        <li><b>LLM &amp; VLM fine-tuning</b><span>LoRA/QLoRA, instruction tuning, retrieval, evaluation on clinical data</span></li>
+        <li><b>Deep learning for images</b><span>segmentation, detection, classification, explainable AI (SHAP, saliency)</span></li>
+        <li><b>Classical algorithms</b><span>filtering, morphology, graph search, wavelets, registration</span></li>
+        <li><b>Signal processing</b><span>time-frequency analysis, ICA, feature engineering, real-time DSP</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ============================================================ NEURO -->
+  <section id="neuro" class="block">
+    <p class="eyebrow mono">Biomedical signals · Neuroscience · BCI</p>
+    <h2>Listening to <em>muscle and brain</em> — and turning intent into movement.</h2>
+
+    <section class="pipeline" aria-label="From signal to movement">
+      <ol>
+        <li><span class="mono">01</span><b>Acquire</b><small>sEMG · EEG · PPG · custom PCBs</small></li>
+        <li><span class="mono">02</span><b>Clean</b><small>filtering · ICA · artefact removal</small></li>
+        <li><span class="mono">03</span><b>Represent</b><small>time-domain · wavelet packet · energy kernels</small></li>
+        <li><span class="mono">04</span><b>Learn</b><small>deep, incremental &amp; explainable</small></li>
+        <li><span class="mono">05</span><b>Act</b><small>prosthetic hand · BCI · clinical insight</small></li>
+      </ol>
+    </section>
+
+    <div class="cards">
+      <article class="card">
+        <svg class="art" viewBox="0 0 320 180" aria-hidden="true">
+          <defs><linearGradient id="g-emg" x1="0" x2="1"><stop offset="0" stop-color="#2ee6c8"/><stop offset="1" stop-color="#7aa7ff"/></linearGradient></defs>
+          <path class="trace" d="M0 90 L20 90 L26 70 L30 112 L34 60 L38 120 L42 80 L48 96 L60 90 L80 90 L84 78 L88 104 L92 50 L96 128 L100 66 L104 112 L110 84 L120 90 L150 90 L154 40 L158 140 L162 30 L166 150 L170 56 L174 122 L180 72 L186 104 L196 90 L230 90 L234 74 L238 108 L242 62 L246 116 L252 88 L270 90 L320 90" stroke="url(#g-emg)"/>
+        </svg>
+        <h3>EMG pattern recognition</h3>
+        <p>Time-domain, fused wavelet-packet, energy-kernel and tempo-spatial wavelet features that keep gesture recognition accurate under force and limb-position changes; SHAP-guided channel selection.</p>
+        <span class="tag mono">IEEE T-MRB · IEEE T-CYB · IEEE TIE</span>
+      </article>
+      <article class="card">
+        <svg class="art" viewBox="0 0 320 180" aria-hidden="true">
+          <defs><radialGradient id="g-head" cx=".5" cy=".45" r=".6"><stop offset="0" stop-color="#1b2a4a"/><stop offset="1" stop-color="#0b1222"/></radialGradient></defs>
+          <ellipse cx="140" cy="96" rx="62" ry="72" fill="url(#g-head)" stroke="#3b4f7a"/>
+          <g class="electrodes"><circle cx="140" cy="40" r="6"/><circle cx="102" cy="62" r="6"/><circle cx="178" cy="62" r="6"/><circle cx="86" cy="100" r="6"/><circle cx="194" cy="100" r="6"/><circle cx="140" cy="96" r="6"/><circle cx="110" cy="138" r="6"/><circle cx="170" cy="138" r="6"/><circle cx="140" cy="152" r="6"/></g>
+          <path class="trace slow" d="M216 70 q8 -14 16 0 t16 0 t16 0 t16 0 t16 0" stroke="#b28cff"/>
+          <path class="trace slow" d="M216 100 q8 -8 16 0 t16 0 t16 0 t16 0 t16 0" stroke="#7aa7ff"/>
+          <path class="trace slow" d="M216 130 q8 -18 16 0 t16 0 t16 0 t16 0 t16 0" stroke="#2ee6c8"/>
+        </svg>
+        <h3>Brain–computer interfaces</h3>
+        <p>NeuroKinect and source-aware deep learning reconstruct continuous hand trajectories from EEG; ICA pipelines decode upper-arm movement intent.</p>
+        <span class="tag mono">IEEE T-MRB 2026 · IEEE T-CYB 2023</span>
+      </article>
+      <article class="card">
+        <svg class="art" viewBox="0 0 320 180" aria-hidden="true">
+          <defs><linearGradient id="g-metal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfd8ea"/><stop offset="1" stop-color="#5d6b88"/></linearGradient></defs>
+          <g class="hand" fill="url(#g-metal)" stroke="#0b1222" stroke-width="2">
+            <rect x="118" y="96" width="84" height="66" rx="16"/>
+            <rect class="f f1" x="120" y="40" width="16" height="62" rx="8"/><rect class="f f2" x="140" y="26" width="16" height="74" rx="8"/>
+            <rect class="f f3" x="160" y="30" width="16" height="70" rx="8"/><rect class="f f4" x="180" y="44" width="16" height="58" rx="8"/>
+            <rect class="f thumb" x="86" y="104" width="44" height="16" rx="8"/>
+          </g>
+          <g fill="#2ee6c8"><circle cx="128" cy="72" r="3"/><circle cx="148" cy="62" r="3"/><circle cx="168" cy="64" r="3"/><circle cx="188" cy="76" r="3"/></g>
+        </svg>
+        <h3>Intelligent prosthetics</h3>
+        <p>DLPR and fast deep-learning controllers for myoelectric hands, incremental learning that adapts to the user, and gesture systems built for upper-limb amputees.</p>
+        <span class="tag mono">IEEE T-MRB 2022 · IEEE Sensors Letters</span>
+      </article>
+      <article class="card">
+        <svg class="art" viewBox="0 0 320 180" aria-hidden="true">
+          <path d="M20 120 L70 120 L80 108 L90 120 L110 120 L118 40 L128 150 L136 120 L170 120 L182 100 L200 120 L230 120 L238 40 L248 150 L256 120 L300 120" fill="none" stroke="#ff7a9a" stroke-width="3" class="trace"/>
+          <text x="200" y="166" class="svg-mono">ECG · PPG · BP · glucose</text>
+        </svg>
+        <h3>Physiological sensing</h3>
+        <p>Heart rate and blood pressure from PPG, IoMT non-invasive glucose sensing, heartbeat-sound classification and ML-optimised biosensor design.</p>
+        <span class="tag mono">Comput. Electr. Eng. · IEEE Sensors Letters</span>
+      </article>
+    </div>
+  </section>
+
+  <!-- ============================================================ HARDWARE -->
+  <section id="hardware" class="block">
+    <p class="eyebrow mono">Hardware</p>
+    <h2>Signals start at the electrode — <em>boards and circuits for EEG, ECG and EMG</em>.</h2>
+    <div class="hw">
+      <figure class="panel schematic">
+        <svg viewBox="0 0 760 220" role="img" aria-label="Biopotential front-end: electrodes, instrumentation amplifier, filters, 24-bit ADC, microcontroller, wireless link">
+          <g class="sch">
+            <g><circle cx="40" cy="80" r="14"/><circle cx="40" cy="140" r="14"/><text x="40" y="186" class="lbl">electrodes</text></g>
+            <path d="M54 80 H 110 M54 140 H 110"/>
+            <path class="amp" d="M110 60 L110 160 L190 110 Z"/><text x="146" y="186" class="lbl">INA · CMRR &gt;110 dB</text>
+            <path d="M190 110 H 236"/>
+            <rect x="236" y="84" width="90" height="52" rx="8"/><text x="281" y="115" class="ttl sm">HPF 0.5 Hz</text>
+            <path d="M326 110 H 356"/>
+            <rect x="356" y="84" width="90" height="52" rx="8"/><text x="401" y="115" class="ttl sm">notch 50 Hz</text>
+            <path d="M446 110 H 476"/>
+            <rect x="476" y="74" width="100" height="72" rx="8"/><text x="526" y="106" class="ttl sm">24-bit ΔΣ ADC</text><text x="526" y="126" class="lbl">8 ch · 1 kS/s</text>
+            <path d="M576 110 H 606"/>
+            <rect x="606" y="74" width="70" height="72" rx="8"/><text x="641" y="115" class="ttl sm">MCU</text>
+            <path d="M676 110 H 700"/><path class="rf" d="M706 96 q10 14 0 28 M716 88 q16 22 0 44 M726 80 q22 30 0 60"/>
+            <text x="716" y="186" class="lbl">BLE</text>
+          </g>
+          <path class="pulse" d="M54 80 H 110"/>
+        </svg>
+        <figcaption class="mono">typical biopotential acquisition chain — the design behind low-cost EMG/EEG modules</figcaption>
+      </figure>
+      <div class="gallery" id="hw-gallery"></div>
+    </div>
+  </section>
+
+  <!-- ============================================================ PUBLICATIONS -->
+  <section id="publications" class="block">
+    <p class="eyebrow mono">Publications</p>
+    <h2>Research output</h2>
+    <div class="filters" role="group" aria-label="Filter publications">
+      <button class="chip" aria-pressed="true" data-f="all">All</button>
+      <button class="chip" aria-pressed="false" data-f="star">Selected</button>
+      <button class="chip" aria-pressed="false" data-f="emg">EMG &amp; prosthetics</button>
+      <button class="chip" aria-pressed="false" data-f="eeg">EEG &amp; BCI</button>
+      <button class="chip" aria-pressed="false" data-f="img">Medical imaging</button>
+      <button class="chip" aria-pressed="false" data-f="phys">Physiological sensing</button>
+      <button class="chip" aria-pressed="false" data-f="hw">Hardware</button>
+      <button class="chip" aria-pressed="false" data-f="ml">AI / ML</button>
+    </div>
+    <ol class="pubs" id="pubs"></ol>
+    <p class="note">Always-current lists: <a href="https://orcid.org/0000-0003-3450-9617" target="_blank" rel="noopener">ORCID</a> · <a href="https://dblp.org/pid/190/4145.html" target="_blank" rel="noopener">dblp</a></p>
+  </section>
+
+  <section id="patents" class="block" hidden>
+    <p class="eyebrow mono">Patents</p>
+    <h2>Granted &amp; filed</h2>
+    <ol class="pubs" id="patent-list"></ol>
+  </section>
+
+  <section id="talks" class="block" hidden>
+    <p class="eyebrow mono">Teaching · Talks</p>
+    <h2>Lectures &amp; online classes</h2>
+    <ol class="pubs" id="talk-list"></ol>
+  </section>
+
+  <!-- ============================================================ CONTACT -->
+  <section id="contact" class="block contact">
+    <h2>Let's build what comes next in <em>medical imaging and neural interfaces</em>.</h2>
+    <p class="sub">Open to research collaboration, invited talks and teaching.</p>
+    <div class="cta">
+      <a class="btn primary" href="https://orcid.org/0000-0003-3450-9617" target="_blank" rel="noopener">ORCID 0000-0003-3450-9617</a>
+      <a class="btn" href="https://dblp.org/pid/190/4145.html" target="_blank" rel="noopener">dblp</a>
+      <a class="btn" href="https://scholar.google.com/citations?view_op=search_authors&mauthors=Sidharth+Pancholi" target="_blank" rel="noopener">Google Scholar</a>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <p class="mono">© <span id="yr"></span> Sidharth Pancholi · Imaging · Signals · Interfaces</p>
+  <details class="credits"><summary class="mono">Image credits</summary><ul id="credits"></ul>
+    <p class="mono small">Images are openly licensed illustrations from Wikimedia Commons, not patient or employer data. Overlays are computed live in your browser.</p></details>
+</footer>
+<script src="assets/data.js" defer></script>
+<script src="assets/main.js" defer></script>
+</body>
+</html>
