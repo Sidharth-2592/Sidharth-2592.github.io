@@ -854,7 +854,7 @@
   });
 
   // credential popups: the matching career entry
-  const tl = $$(".timeline > li"), map = ["phd", [0], [1], [2], [3], [4], [5, 6]];
+  const tl = $$(".timeline > li"), map = [[0], [1], [2], [3], [4], [5, 6]];
   $$(".creds li").forEach((li, i) => { li.tabIndex = 0; li.setAttribute("role", "button");
     const go = () => { if (!map[i]) return document.querySelector("#publications").scrollIntoView({ behavior: "smooth" });
       if (map[i] === "phd") return openPop(`<p class="eyebrow mono">Education</p><h3 class="pop-t">Dr. Sidharth Pancholi, PhD</h3><p>Doctorate in <b>Biomedical Engineering</b>: biomedical signal processing, EMG/EEG, embedded hardware and machine learning for human–machine interfaces.</p>`);
