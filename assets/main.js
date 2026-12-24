@@ -1032,4 +1032,10 @@
     });
   }
 
+  /* ---------------------------------------------------------- career line fills with scroll */
+  (() => { const tl = $("#career .timeline"); if (!tl) return; const items = $$(":scope > li", tl);
+    const upd = () => { const r = tl.getBoundingClientRect(), p = Math.max(0, Math.min(1, (innerHeight * .6 - r.top) / r.height)); tl.style.setProperty("--tl", p);
+      items.forEach((li) => li.classList.toggle("lit", li.getBoundingClientRect().top < innerHeight * .6)); };
+    addEventListener("scroll", upd, { passive: true }); upd(); })();
+
 })();

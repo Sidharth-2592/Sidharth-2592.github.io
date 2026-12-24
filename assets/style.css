@@ -465,3 +465,9 @@ dialog.pop[open] { animation: popin .45s cubic-bezier(.16,.84,.24,1); }
 @media (pointer: coarse) { .glow { display: none; } }
 .btn, .collab-btn { transition: transform .25s cubic-bezier(.2,.8,.2,1), box-shadow .25s, background .25s; }
 #mric { aspect-ratio: auto !important; height: auto; }
+
+/* ---------- career line draws itself as you scroll */
+#career .timeline::before { background: #ffffff12; }
+#career .timeline::after { content: ""; position: absolute; left: 92px; top: 8px; width: 2px; margin-left: -.5px; height: calc((100% - 16px) * var(--tl, 0)); background: linear-gradient(var(--teal), var(--blue), var(--violet)); box-shadow: 0 0 14px #2ee6c8; border-radius: 2px; }
+#career .timeline > li::before { transition: background .4s, box-shadow .4s, border-color .4s; }
+#career .timeline > li.lit::before { background: var(--blue); border-color: var(--teal); box-shadow: 0 0 0 5px #2ee6c81a, 0 0 14px var(--teal); }
