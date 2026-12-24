@@ -535,3 +535,4 @@ h2.words.in .w { opacity: 1; transform: none; filter: none; }
 @keyframes introOut { to { opacity: 0; visibility: hidden; } }
 .intro.skip, html.seen .intro { display: none; }
 @media (prefers-reduced-motion: reduce) { .intro { display: none; } }
+.skip { position: fixed; left: 12px; top: -60px; z-index: 200; padding: 10px 16px; border-radius: 10px; background: #2ee6c8; color: #04070d; font-weight: 600; transition: top .2s; } .skip:focus { top: 12px; }

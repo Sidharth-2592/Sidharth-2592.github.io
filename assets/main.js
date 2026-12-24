@@ -58,7 +58,7 @@
         const hue = (i % 7 === 0) ? "178,140,255" : depth > .55 ? "46,230,200" : "122,167,255";
         const r = (1.1 + depth * 1.6) * DPR * f;
         x.fillStyle = `rgba(${hue},${.2 + depth * .6})`; x.fillRect(px - r / 2, py - r / 2, r, r);
-        if (i % 23 === 0) { x.fillStyle = `rgba(${hue},${.05 + depth * .08})`; x.beginPath(); x.arc(px, py, r * 4, 0, TAU); x.fill(); }
+        if (i % 23 === 0) { x.fillStyle = `rgba(${hue},${.05 + depth * .08})`; x.beginPath(); x.arc(px, py, Math.max(.1, r * 4), 0, TAU); x.fill(); }
       }
       // a slow scan ring sweeping through the shape
       const ringY = cy + Math.sin(t * .6) * sc * .9; x.globalCompositeOperation = "source-over";
@@ -153,7 +153,7 @@
     const vc = document.createElement("canvas"); vc.width = vc.height = N; if (vessels) vc.getContext("2d").putImageData(vessels, 0, 0);
     let anim = 0;
     const grow = () => { if (!vessels) return; const my = ++anim, t0 = performance.now(), D = 2400, [dx, dy] = disc;
-      const f = (now) => { if (my !== anim) return; const p = Math.min(1, (now - t0) / D), r = (1 - (1 - p) ** 3) * N * 1.1;
+      const f = (now) => { if (my !== anim) return; const p = Math.max(0, Math.min(1, (now - t0) / D)), r = Math.max(1, (1 - (1 - p) ** 3) * N * 1.1);
         x.fillStyle = "#000"; x.fillRect(0, 0, N, N); x.save(); x.beginPath(); x.arc(dx, dy, r, 0, 7); x.clip(); x.drawImage(vc, 0, 0); x.restore();
         if (p < 1) { x.strokeStyle = `rgba(46,230,200,${.7 * (1 - p)})`; x.lineWidth = 3; x.shadowColor = "#2ee6c8"; x.shadowBlur = 18; x.beginPath(); x.arc(dx, dy, r, 0, 7); x.stroke(); x.shadowBlur = 0;
           x.fillStyle = "#e9eef8"; x.font = "15px JetBrains Mono, monospace"; x.fillText("tracing vessels from the optic disc…", 20, N - 22); requestAnimationFrame(f); } };
@@ -617,6 +617,10 @@
       prep(cur); prep((cur + 1) % MODS.length);
     };
     $$("[data-sc]").forEach((b) => (b.onclick = () => { auto = false; setMod(+b.dataset.sc); }));
+    // arrow keys on the tabs, swipe on the image
+    $$("[data-sc]").forEach((b) => b.addEventListener("keydown", (e) => { if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return; e.preventDefault(); auto = false; setMod(cur + (e.key === "ArrowRight" ? 1 : -1)); $(`[data-sc="${cur}"]`).focus(); }));
+    { let sx = null; c.addEventListener("touchstart", (e) => (sx = e.touches[0].clientX), { passive: true });
+      c.addEventListener("touchend", (e) => { if (sx == null) return; const dx = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 40) { auto = false; setMod(cur + (dx < 0 ? 1 : -1)); } }, { passive: true }); }
     c.addEventListener("pointermove", (e) => { const r = c.getBoundingClientRect(); c._mx = (e.clientX - r.left) / r.width; });
     c.addEventListener("pointerleave", () => (c._mx = null));
     const ecg = (u) => { const q = u % 1; return 1.0 * Math.exp(-((q - .3) ** 2) / .00018) - .2 * Math.exp(-((q - .27) ** 2) / .0001) + .12 * Math.exp(-((q - .12) ** 2) / .0012) + .25 * Math.exp(-((q - .55) ** 2) / .003); };
