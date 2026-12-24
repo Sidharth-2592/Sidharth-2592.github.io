@@ -31,7 +31,7 @@
     };
     const shapes = { brain: SH.brain(), eye: SH.eye(), dna: SH.dna(), net: SH.net() };
     const P = Array.from({ length: N }, () => { const p = sph(); return { p: p.map((v) => v * 1.8), s: R() }; });
-    const SECT = { career: "dna", radiology: "brain", eye: "eye", ai: "net", neuro: "wave", hardware: "net", publications: "dna", contact: "brain" };
+    const SECT = { chronic: "eye", career: "dna", radiology: "brain", eye: "eye", ai: "net", neuro: "wave", hardware: "net", publications: "dna", contact: "brain" };
     let target = "brain", mx = 0, my = 0, w, h;
     const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) target = SECT[e.target.id] || "brain"; }), { rootMargin: "-45% 0px -45% 0px" });
     $$("section[id]").forEach((s) => io.observe(s)); const hero = $(".hero"); if (hero) new IntersectionObserver((es) => { if (es[0].isIntersecting) target = "brain"; }, { rootMargin: "-45% 0px -45% 0px" }).observe(hero);
@@ -766,7 +766,7 @@
   const fine = matchMedia("(pointer: fine)").matches;
 
   // 3D tilt with a moving glare, on cards and panels
-  if (fine && !reduce) $$(".creds li, .skills li, .cards > *, .timeline > li, .panel, .scanner").forEach((el) => {
+  if (fine && !reduce) $$(".creds li, .skills li, .cards > *, .timeline > li, .panel, .scanner, .journey ol > li").forEach((el) => {
     el.classList.add("tilt"); const big = el.matches(".panel, .scanner"), A = big ? 3 : 8;
     el.addEventListener("pointermove", (e) => { const r = el.getBoundingClientRect(), px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height;
       el.style.setProperty("--rx", `${(0.5 - py) * A}deg`); el.style.setProperty("--ry", `${(px - 0.5) * A}deg`);
@@ -879,13 +879,13 @@
     card.onsubmit = (e) => { e.preventDefault(); if (!mail) return; const f = new FormData(card);
       const sub = `${f.get("k")}: ${f.get("n")}${f.get("o") ? " (" + f.get("o") + ")" : ""}`;
       location.href = `mailto:${mail}?subject=${encodeURIComponent(sub)}&body=${encodeURIComponent(f.get("m") + "\n\n— " + f.get("n"))}`; };
-    $$('a[href="#contact"]').forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); show(true); }));
+    $$('a[data-collab]').forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); show(true); }));
   })();
 
   /* ---------------------------------------------------------- scroll progress + section dots */
   (() => {
     const bar = $(".progress span"), dots = $(".dots"), secs = $$("main > section[id]").filter((s) => !s.hidden);
-    const names = { career: "Career", radiology: "CT · MRI · X-ray", eye: "OCT · Fundus", ai: "AI", neuro: "Signals & BCI", hardware: "Hardware", publications: "Publications", contact: "Contact" };
+    const names = { career: "Career", radiology: "CT · MRI · X-ray", eye: "OCT · Fundus", ai: "AI", chronic: "Chronic care", neuro: "Signals & BCI", hardware: "Hardware", publications: "Publications", contact: "Contact" };
     dots.innerHTML = `<a href="#top" aria-label="Top"><span>Top</span></a>` + secs.map((s) => `<a href="#${s.id}" aria-label="${names[s.id] || s.id}"><span>${names[s.id] || s.id}</span></a>`).join("");
     const links = $$("a", dots);
     const upd = () => { const H = document.documentElement.scrollHeight - innerHeight; bar.style.transform = `scaleX(${H > 0 ? scrollY / H : 0})`;

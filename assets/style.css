@@ -409,3 +409,20 @@ dialog.pop[open] { animation: popin .45s cubic-bezier(.16,.84,.24,1); }
 .wf-state { color: var(--ink3); transition: .3s; } .wf-state.on { color: var(--teal); text-shadow: 0 0 12px #2ee6c8; }
 #chain { width: 100%; aspect-ratio: 1520 / 250; display: block; border-top: 1px solid var(--line); }
 .schematic .flow circle { fill: #2ee6c8; filter: drop-shadow(0 0 6px #2ee6c8); }
+
+/* ---------- chronic disease journey */
+.journey { position: relative; margin-top: 2.4rem; }
+.jr-line { position: absolute; left: 0; right: 0; top: 18px; width: 100%; height: 40px; }
+.jr-line path { stroke: url(#none); stroke: #2ee6c855; stroke-width: 2; stroke-dasharray: 6 8; fill: none; animation: dash 1.2s linear infinite; }
+.jr-line circle { fill: #2ee6c8; filter: drop-shadow(0 0 8px #2ee6c8); }
+@keyframes dash { to { stroke-dashoffset: -28; } }
+.journey ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; position: relative; }
+.journey ol > li { padding: 66px 18px 18px; border: 1px solid var(--line); border-radius: 18px; background: linear-gradient(180deg, #0d1730cc, #070c18cc); position: relative; }
+.journey ol > li::before { content: ""; position: absolute; left: 18px; top: 26px; width: 18px; height: 18px; border-radius: 50%; background: var(--bg); border: 2px solid var(--teal); box-shadow: 0 0 16px #2ee6c877; }
+.journey .jr-n { position: absolute; right: 16px; top: 22px; color: var(--ink3); font-size: .8rem; }
+.journey b { font-family: var(--serif); font-size: 1.3rem; font-weight: 500; display: block; margin-bottom: 6px; }
+.journey p { color: var(--ink2); font-size: .92rem; margin: 0 0 12px; }
+@media (max-width: 900px) { .journey ol { grid-template-columns: 1fr 1fr; } .jr-line { display: none; } }
+@media (max-width: 560px) { .journey ol { grid-template-columns: 1fr; } }
+.journey .chips li { padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; background: none; }
+.journey .chips li::before { display: none; }
