@@ -989,4 +989,15 @@
     b.onclick = () => set(!hd.classList.contains("open")); $$("#site-nav a").forEach((a) => (a.onclick = () => set(false)));
     document.addEventListener("keydown", (e) => { if (e.key === "Escape") set(false); }); })();
 
+  /* ---------------------------------------------------------- selected papers: 3D flip cards */
+  (() => { const box = $("#flips"); if (!box) return;
+    const TAG = { emg: "EMG & prosthetics", eeg: "EEG & BCI", ml: "AI / ML", hw: "Hardware", phys: "Physiological sensing", img: "Medical imaging" };
+    const sel = S.publications.filter((p) => p.star).sort((a, b) => b.y - a.y).slice(0, 6);
+    box.innerHTML = sel.map((p, i) => `<article class="flip" tabindex="0" style="--d:${i * 80}ms"><div class="flip-in">
+      <div class="face front"><span class="mono fy">${esc(p.y)} · ${esc(p.v)}</span><h3>${esc(p.t)}</h3><span class="mono hint">tap or hover ↻</span></div>
+      <div class="face back"><ul class="chips mono">${(p.tags || []).map((t) => `<li>${esc(TAG[t] || t)}</li>`).join("")}</ul>${p.a ? `<p class="fa">${esc(p.a)}</p>` : ""}
+        ${p.doi ? `<a class="btn primary" href="https://doi.org/${esc(p.doi)}" target="_blank" rel="noopener">Read the paper ↗</a>` : ""}</div></div></article>`).join("");
+    $$(".flip", box).forEach((f) => { f.onclick = (e) => { if (!e.target.closest("a")) f.classList.toggle("on"); }; f.onkeydown = (e) => { if (e.key === "Enter") f.classList.toggle("on"); }; });
+  })();
+
 })();

@@ -441,3 +441,20 @@ dialog.pop[open] { animation: popin .45s cubic-bezier(.16,.84,.24,1); }
 }
 @media (max-width: 600px) { .collab-btn { padding: 11px 14px; font-size: .8rem; } }
 @media (max-width: 900px) { .nav.open nav { background: #070b14; } }
+
+/* ---------- selected papers flip cards */
+.flips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 1.8rem 0 2.2rem; perspective: 1400px; }
+.flip { height: 250px; cursor: pointer; outline: none; }
+.flip-in { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform .8s cubic-bezier(.2,.8,.2,1); }
+.flip:hover .flip-in, .flip.on .flip-in, .flip:focus-visible .flip-in { transform: rotateY(180deg); }
+.face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 18px; padding: 20px; border: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
+.face.front { background: radial-gradient(120% 90% at 0% 0%, #2ee6c822, transparent 60%), linear-gradient(180deg, #0d1730, #070c18); }
+.face.front::after { content: ""; position: absolute; right: -40px; bottom: -40px; width: 160px; height: 160px; border-radius: 50%; border: 1px solid #2ee6c833; box-shadow: 0 0 0 20px #2ee6c80a, 0 0 0 40px #7aa7ff08; }
+.face.back { transform: rotateY(180deg); background: linear-gradient(160deg, #141c3a, #0a0f22); border-color: #b28cff55; justify-content: space-between; }
+.face h3 { font-size: 1.12rem; line-height: 1.35; margin: 0; }
+.fy { color: var(--teal); font-size: .74rem; } .hint { margin-top: auto; color: var(--ink3); font-size: .7rem; }
+.fa { color: var(--ink2); font-size: .84rem; margin: 0; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.face.back .btn { align-self: flex-start; }
+@media (max-width: 900px) { .flips { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 560px) { .flips { grid-template-columns: 1fr; } .flip { height: 230px; } }
+.face h3 { display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; } .flip { height: 268px; }
