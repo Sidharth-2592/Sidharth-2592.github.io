@@ -391,3 +391,19 @@ dialog.pop[open] { animation: popin .45s cubic-bezier(.16,.84,.24,1); }
 .creds li.phd-card b { color: #d9c8ff; }
 @media (max-width: 1100px) { .creds { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .collab-card[hidden], .vol3d[hidden] { display: none !important; }
+
+/* ---------- v7: header, progress, section dots */
+.brand { white-space: nowrap; }
+@media (max-width: 1200px) { .nav nav { gap: 14px; } .nav nav a { font-size: .82rem; } }
+@media (max-width: 1100px) { .nav nav a[href="#hardware"], .nav nav a[href="#career"] { display: none; } }
+.progress { position: fixed; left: 0; right: 0; top: 0; height: 2px; z-index: 80; pointer-events: none; }
+.progress span { display: block; height: 100%; width: 100%; transform-origin: 0 50%; transform: scaleX(0); background: linear-gradient(90deg, var(--teal), var(--blue), var(--violet)); box-shadow: 0 0 12px #2ee6c8aa; }
+.dots { position: fixed; left: 18px; top: 50%; transform: translateY(-50%); z-index: 50; display: flex; flex-direction: column; gap: 12px; }
+.dots a { position: relative; width: 10px; height: 10px; border-radius: 50%; border: 1px solid #ffffff44; background: #ffffff10; transition: .3s; }
+.dots a.on { background: var(--teal); border-color: var(--teal); box-shadow: 0 0 14px #2ee6c8; transform: scale(1.25); }
+.dots a span { position: absolute; left: 20px; top: 50%; transform: translateY(-50%) translateX(-6px); white-space: nowrap; font: 500 .72rem "JetBrains Mono", monospace; color: var(--ink2); background: #05080fe6; border: 1px solid var(--line); padding: 4px 8px; border-radius: 8px; opacity: 0; pointer-events: none; transition: .25s; }
+.dots a:hover span, .dots a.on span { opacity: 1; transform: translateY(-50%); }
+.dots a.on span { opacity: .0; } .dots a.on:hover span { opacity: 1; }
+@media (max-width: 1280px) { .dots { display: none; } }
+.wfall { margin-top: 18px; } .wfall .stage canvas { width: 100%; aspect-ratio: 1200 / 560; display: block; }
+.wf-state { color: var(--ink3); transition: .3s; } .wf-state.on { color: var(--teal); text-shadow: 0 0 12px #2ee6c8; }

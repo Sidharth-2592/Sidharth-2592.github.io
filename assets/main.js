@@ -882,4 +882,57 @@
     $$('a[href="#contact"]').forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); show(true); }));
   })();
 
+  /* ---------------------------------------------------------- scroll progress + section dots */
+  (() => {
+    const bar = $(".progress span"), dots = $(".dots"), secs = $$("main > section[id]").filter((s) => !s.hidden);
+    const names = { career: "Career", radiology: "CT · MRI · X-ray", eye: "OCT · Fundus", ai: "AI", neuro: "Signals & BCI", hardware: "Hardware", publications: "Publications", contact: "Contact" };
+    dots.innerHTML = `<a href="#top" aria-label="Top"><span>Top</span></a>` + secs.map((s) => `<a href="#${s.id}" aria-label="${names[s.id] || s.id}"><span>${names[s.id] || s.id}</span></a>`).join("");
+    const links = $$("a", dots);
+    const upd = () => { const H = document.documentElement.scrollHeight - innerHeight; bar.style.transform = `scaleX(${H > 0 ? scrollY / H : 0})`;
+      let k = 0; secs.forEach((s, i) => { if (s.getBoundingClientRect().top < innerHeight * .4) k = i + 1; }); links.forEach((a, i) => a.classList.toggle("on", i === k)); };
+    addEventListener("scroll", upd, { passive: true }); upd();
+  })();
+
+  /* ---------------------------------------------------------- EEG 3D waterfall (real STFT on a simulated signal) */
+  (() => {
+    const c = $("#wf"); if (!c) return; const x = c.getContext("2d"), W = 1200, H = 560, FS = 250, NF = 256, ROWS = 46, HOP = 25;
+    const fft = (re, im) => { const n = re.length; for (let i = 1, j = 0; i < n; i++) { let b = n >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b; if (i < j) { [re[i], re[j]] = [re[j], re[i]]; [im[i], im[j]] = [im[j], im[i]]; } }
+      for (let len = 2; len <= n; len <<= 1) { const a = -2 * Math.PI / len, wr = Math.cos(a), wi = Math.sin(a);
+        for (let i = 0; i < n; i += len) { let cr = 1, ci = 0; for (let j = 0; j < len / 2; j++) { const ur = re[i + j], ui = im[i + j], vr = re[i + j + len / 2] * cr - im[i + j + len / 2] * ci, vi = re[i + j + len / 2] * ci + im[i + j + len / 2] * cr;
+          re[i + j] = ur + vr; im[i + j] = ui + vi; re[i + j + len / 2] = ur - vr; im[i + j + len / 2] = ui - vi; const t = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = t; } } } };
+    const hann = Float32Array.from({ length: NF }, (_, i) => .5 - .5 * Math.cos(2 * Math.PI * i / (NF - 1)));
+    const buf = new Float32Array(NF), rows = []; let n = 0, ph = [0, 0, 0, 0], closed = false, sw = 0, pink = 0, br = 0;
+    const sample = () => { const t = n / FS; if (t - sw > (closed ? 4 : 5)) { closed = !closed; sw = t; $("#wf-state").textContent = closed ? "eyes closed · α ↑" : "eyes open · β"; $("#wf-state").classList.toggle("on", closed); }
+      const fr = [2.2, 6, 10.2 + .4 * Math.sin(t * .7), 19 + 2 * Math.sin(t * .3)], amp = [1.1, .55, closed ? 2.3 : .35, closed ? .25 : .6];
+      let v = 0; for (let i = 0; i < 4; i++) { ph[i] += 2 * Math.PI * fr[i] / FS; v += amp[i] * Math.sin(ph[i]); }
+      br = .98 * br + .2 * (Math.random() - .5); pink = .9 * pink + (Math.random() - .5); n++; return v + .35 * pink + br; };
+    for (let i = 0; i < NF; i++) buf[i] = sample();
+    const BIN = FS / NF, KMAX = Math.round(40 / BIN), bandCol = (f) => f < 4 ? [122, 167, 255] : f < 8 ? [178, 140, 255] : f < 13 ? [46, 230, 200] : f < 30 ? [242, 200, 107] : [255, 122, 154];
+    let visible = false; new IntersectionObserver((es) => (visible = es[0].isIntersecting)).observe(c);
+    let acc = 0, last = performance.now();
+    const step = () => { buf.copyWithin(0, HOP); for (let i = NF - HOP; i < NF; i++) buf[i] = sample();
+      const re = Float32Array.from(buf, (v, i) => v * hann[i]), im = new Float32Array(NF); fft(re, im);
+      const p = []; for (let k = 1; k <= KMAX; k++) p.push(Math.log1p((re[k] ** 2 + im[k] ** 2) / 40)); rows.unshift(p); if (rows.length > ROWS) rows.pop(); };
+    for (let i = 0; i < ROWS; i++) step();
+    const draw = (now) => { requestAnimationFrame(draw); if (!visible) { last = now; return; }
+      acc += now - last; last = now; while (acc > 100) { step(); acc -= 100; } // 10 spectra a second
+      x.fillStyle = "#03060c"; x.fillRect(0, 0, W, H);
+      const L = 150, R = 1110, B = 500, depthX = 220, depthY = 300;
+      // floor grid
+      x.strokeStyle = "rgba(255,255,255,.05)"; x.lineWidth = 1;
+      for (let f = 0; f <= 40; f += 5) { const x0 = L + (f / 40) * (R - L - depthX); x.beginPath(); x.moveTo(x0, B); x.lineTo(x0 + depthX, B - depthY); x.stroke();
+        x.fillStyle = "#6f7c99"; x.font = "13px JetBrains Mono, monospace"; x.fillText(`${f}`, x0 - 6, B + 22); }
+      x.fillText("Hz", R - depthX + 12, B + 22); x.save(); x.translate(L - 40, B - 60); x.rotate(-Math.atan2(depthY, depthX)); x.fillText("time →", 0, 0); x.restore();
+      for (let r = rows.length - 1; r >= 0; r--) { const p = rows[r], z = r / ROWS, ox = L + z * depthX, oy = B - z * depthY, sc = (R - L - depthX) / KMAX, hmax = 150;
+        x.beginPath(); x.moveTo(ox, oy); p.forEach((v, k) => x.lineTo(ox + (k + 1) * sc, oy - Math.min(1, v / 3.2) * hmax)); x.lineTo(ox + KMAX * sc, oy); x.closePath();
+        x.fillStyle = `rgba(3,6,12,${.92})`; x.fill();
+        const g = x.createLinearGradient(ox, 0, ox + KMAX * sc, 0); for (const f of [2, 6, 10.5, 20, 35]) { const [a, b2, cc] = bandCol(f); g.addColorStop(Math.min(1, f / 40), `rgba(${a},${b2},${cc},${.95 - z * .8})`); }
+        x.strokeStyle = g; x.lineWidth = r === 0 ? 2.6 : 1.3; if (r === 0) { x.shadowColor = "#2ee6c8"; x.shadowBlur = 14; } x.stroke(); x.shadowBlur = 0; }
+      // band labels on the front ridge
+      [["δ", 2.5], ["θ", 6], ["α", 10.5], ["β", 21]].forEach(([s, f]) => { const [a, b2, cc] = bandCol(f), xx = L + (f / 40) * (R - L - depthX);
+        x.fillStyle = `rgb(${a},${b2},${cc})`; x.font = "600 18px JetBrains Mono, monospace"; x.fillText(s, xx - 5, B + 48); });
+    };
+    requestAnimationFrame(draw);
+  })();
+
 })();
