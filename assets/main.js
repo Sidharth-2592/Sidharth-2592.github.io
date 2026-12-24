@@ -7,28 +7,64 @@
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   $("#yr").textContent = new Date().getFullYear();
 
-  /* ---------------------------------------------------------- background neural field */
+  /* ---------------------------------------------------------- background: 3D particle field that becomes brain, eye, DNA, network, signal */
   (() => {
-    const c = $("#field"), x = c.getContext("2d");
-    let w, h, pts;
-    const init = () => {
-      w = c.width = innerWidth * devicePixelRatio; h = c.height = innerHeight * devicePixelRatio;
-      const n = Math.min(90, Math.round((innerWidth * innerHeight) / 18000));
-      pts = Array.from({ length: n }, () => ({ x: Math.random() * w, y: Math.random() * h, vx: (Math.random() - .5) * .25, vy: (Math.random() - .5) * .25 }));
+    const c = $("#field"), x = c.getContext("2d"), DPR = Math.min(2, devicePixelRatio || 1);
+    const N = innerWidth < 700 ? 900 : 2200;
+    const R = Math.random, TAU = Math.PI * 2;
+    const sph = () => { const u = R() * 2 - 1, t = R() * TAU, s = Math.sqrt(1 - u * u); return [s * Math.cos(t), u, s * Math.sin(t)]; };
+    const SH = {
+      brain: () => Array.from({ length: N }, (_, i) => { let [a, b, d] = sph(); const side = a < 0 ? -1 : 1;
+        const fold = 1 + .07 * Math.sin(9 * b + 6 * d) * Math.cos(7 * a + 5 * b); a = side * (.08 + Math.abs(a) * 1.05);
+        return [a * fold, b * .78 * fold - (b < -.55 ? .1 : 0), d * 1.12 * fold]; }),
+      eye: () => Array.from({ length: N }, (_, i) => { if (i % 3) { const p = sph(); return p.map((v) => v * .95); }
+        const r = i % 9 === 0 ? R() * .16 : .2 + R() * .32, t = R() * TAU; return [r * Math.cos(t), r * Math.sin(t), .96 - r * r * .3]; }),
+      dna: () => Array.from({ length: N }, (_, i) => { const t = (i / N) * 6 * TAU, y = (i / N) * 3 - 1.5;
+        if (i % 4 === 3) { const f = R() * 2 - 1; return [Math.cos(t) * .45 * f, y, Math.sin(t) * .45 * f]; }
+        const ph = i % 2 ? Math.PI : 0; return [Math.cos(t + ph) * .45, y, Math.sin(t + ph) * .45]; }),
+      net: () => { const L = [6, 10, 10, 6]; return Array.from({ length: N }, (_, i) => { const l = i % L.length, k = (i >> 2) % L[l];
+        const nx = l / (L.length - 1) * 2.4 - 1.2, ny = (k / (L[l] - 1)) * 1.9 - .95;
+        if (i % 5 < 2) return [nx + (R() - .5) * .06, ny + (R() - .5) * .06, (R() - .5) * .06];
+        const l2 = Math.min(L.length - 1, l + 1), k2 = (i * 7) % L[l2], f = R(), mx = l2 / (L.length - 1) * 2.4 - 1.2, my = (k2 / (L[l2] - 1)) * 1.9 - .95;
+        return [nx + (mx - nx) * f, ny + (my - ny) * f, 0]; }); },
+      wave: null,
     };
-    const step = () => {
-      x.clearRect(0, 0, w, h);
-      const d = 150 * devicePixelRatio;
-      for (const p of pts) { p.x += p.vx; p.y += p.vy; if (p.x < 0 || p.x > w) p.vx *= -1; if (p.y < 0 || p.y > h) p.vy *= -1; }
-      for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) {
-        const a = pts[i], b = pts[j], q = Math.hypot(a.x - b.x, a.y - b.y);
-        if (q < d) { x.strokeStyle = `rgba(122,167,255,${(1 - q / d) * .18})`; x.lineWidth = devicePixelRatio; x.beginPath(); x.moveTo(a.x, a.y); x.lineTo(b.x, b.y); x.stroke(); }
+    const shapes = { brain: SH.brain(), eye: SH.eye(), dna: SH.dna(), net: SH.net() };
+    const P = Array.from({ length: N }, () => { const p = sph(); return { p: p.map((v) => v * 1.8), s: R() }; });
+    const SECT = { career: "dna", radiology: "brain", eye: "eye", ai: "net", neuro: "wave", hardware: "net", publications: "dna", contact: "brain" };
+    let target = "brain", mx = 0, my = 0, w, h;
+    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) target = SECT[e.target.id] || "brain"; }), { rootMargin: "-45% 0px -45% 0px" });
+    $$("section[id]").forEach((s) => io.observe(s)); const hero = $(".hero"); if (hero) new IntersectionObserver((es) => { if (es[0].isIntersecting) target = "brain"; }, { rootMargin: "-45% 0px -45% 0px" }).observe(hero);
+    addEventListener("pointermove", (e) => { mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5; }, { passive: true });
+    const size = () => { w = c.width = innerWidth * DPR; h = c.height = innerHeight * DPR; }; size(); addEventListener("resize", size);
+    let t = 0, ry = 0, visible = true; document.addEventListener("visibilitychange", () => (visible = !document.hidden));
+    const frame = () => {
+      if (!reduce) requestAnimationFrame(frame); if (!visible) return;
+      t += 1 / 60; ry += .0025;
+      const sc = Math.min(w, h) * (innerWidth < 900 ? .36 : .3), cx = w * (innerWidth < 900 ? .5 : .74), cy = h * .52;
+      const ay = ry + mx * .6, ax = -.25 + my * .4, ca = Math.cos(ay), sa = Math.sin(ay), cb = Math.cos(ax), sb = Math.sin(ax);
+      x.clearRect(0, 0, w, h); x.globalCompositeOperation = "lighter";
+      const tg = shapes[target];
+      for (let i = 0; i < N; i++) {
+        const q = P[i]; let T;
+        if (target === "wave") { const gx = (i % 50) / 49 * 2.6 - 1.3, gz = ((i / 50) | 0) / (N / 50) * 2.2 - 1.1;
+          T = [gx, .28 * Math.sin(gx * 4 - t * 2.2) * Math.cos(gz * 2.5) + .12 * Math.sin(gx * 13 + t * 5) * Math.exp(-gz * gz * 3), gz]; }
+        else T = tg[i];
+        const k = .025 + q.s * .03; q.p[0] += (T[0] - q.p[0]) * k; q.p[1] += (T[1] - q.p[1]) * k; q.p[2] += (T[2] - q.p[2]) * k;
+        const jit = .004 * Math.sin(t * 2 + i); const X = q.p[0] + jit, Y = q.p[1], Z = q.p[2];
+        const x1 = X * ca + Z * sa, z1 = -X * sa + Z * ca, y1 = Y * cb - z1 * sb, z2 = Y * sb + z1 * cb;
+        if (3 + z2 < .6) continue; const f = 3 / (3 + z2), px = cx + x1 * sc * f, py = cy + y1 * sc * f, depth = Math.max(0, Math.min(1, (1 - z2) / 2));
+        const hue = (i % 7 === 0) ? "178,140,255" : depth > .55 ? "46,230,200" : "122,167,255";
+        const r = (1.1 + depth * 1.6) * DPR * f;
+        x.fillStyle = `rgba(${hue},${.2 + depth * .6})`; x.fillRect(px - r / 2, py - r / 2, r, r);
+        if (i % 23 === 0) { x.fillStyle = `rgba(${hue},${.05 + depth * .08})`; x.beginPath(); x.arc(px, py, r * 4, 0, TAU); x.fill(); }
       }
-      x.fillStyle = "rgba(46,230,200,.55)";
-      for (const p of pts) { x.beginPath(); x.arc(p.x, p.y, 1.4 * devicePixelRatio, 0, 7); x.fill(); }
-      if (!reduce) requestAnimationFrame(step);
+      // a slow scan ring sweeping through the shape
+      const ringY = cy + Math.sin(t * .6) * sc * .9; x.globalCompositeOperation = "source-over";
+      const g = x.createLinearGradient(0, ringY - 30 * DPR, 0, ringY + 30 * DPR); g.addColorStop(0, "rgba(46,230,200,0)"); g.addColorStop(.5, "rgba(46,230,200,.07)"); g.addColorStop(1, "rgba(46,230,200,0)");
+      x.fillStyle = g; x.fillRect(cx - sc * 1.5, ringY - 30 * DPR, sc * 3, 60 * DPR);
     };
-    init(); addEventListener("resize", init); step();
+    frame();
   })();
 
   /* ---------------------------------------------------------- image loading helper (CORS for live processing) */
