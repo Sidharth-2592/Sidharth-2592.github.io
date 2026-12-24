@@ -491,3 +491,31 @@ h2.words { perspective: 600px; }
 h2.words .w { display: inline-block; opacity: 0; transform: translateY(.55em) rotateX(-70deg); transform-origin: 50% 100%; filter: blur(4px);
   transition: opacity .7s, transform .9s cubic-bezier(.16,.84,.24,1), filter .7s; transition-delay: calc(var(--i) * 45ms); }
 h2.words.in .w { opacity: 1; transform: none; filter: none; }
+
+/* ---------- contact: 3D orbit of research areas */
+.orbit { height: 150px; perspective: 900px; margin: 1.4rem 0 .6rem; position: relative; overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent); mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent); }
+.orbit-ring { position: absolute; left: 50%; top: 50%; transform-style: preserve-3d; animation: orbit 36s linear infinite; }
+.orbit-ring span { position: absolute; left: 0; top: 0; white-space: nowrap; font: 500 .95rem/1 "JetBrains Mono", monospace; padding: 8px 14px; border-radius: 999px;
+  border: 1px solid #2ee6c844; background: #0b1424cc; color: var(--ink); translate: -50% -50%; backface-visibility: hidden;
+  transform: rotateY(calc(var(--k) * 360deg / 14)) translateZ(min(42vw, 470px)); }
+.orbit-ring span:nth-child(odd) { border-color: #b28cff44; color: #d9ccff; }
+@keyframes orbit { from { transform: rotateX(-8deg) rotateY(0); } to { transform: rotateX(-8deg) rotateY(-360deg); } }
+@media (prefers-reduced-motion: reduce) { .orbit-ring { animation: none; } }
+.orbit-ring span:nth-child(1) { --k: 0; }
+.orbit-ring span:nth-child(2) { --k: 1; }
+.orbit-ring span:nth-child(3) { --k: 2; }
+.orbit-ring span:nth-child(4) { --k: 3; }
+.orbit-ring span:nth-child(5) { --k: 4; }
+.orbit-ring span:nth-child(6) { --k: 5; }
+.orbit-ring span:nth-child(7) { --k: 6; }
+.orbit-ring span:nth-child(8) { --k: 7; }
+.orbit-ring span:nth-child(9) { --k: 8; }
+.orbit-ring span:nth-child(10) { --k: 9; }
+.orbit-ring span:nth-child(11) { --k: 10; }
+.orbit-ring span:nth-child(12) { --k: 11; }
+.orbit-ring span:nth-child(13) { --k: 12; }
+.orbit-ring span:nth-child(14) { --k: 13; }
+.orbit { perspective: 1700px; height: 120px; }
+.orbit-ring span { transform: rotateY(calc(var(--k) * 360deg / 14)) translateZ(min(30vw, 330px)); font-size: .85rem; }
+@keyframes orbit { from { transform: rotateX(-3deg) rotateY(0); } to { transform: rotateX(-3deg) rotateY(-360deg); } }
