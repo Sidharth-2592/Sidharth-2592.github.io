@@ -426,3 +426,4 @@ dialog.pop[open] { animation: popin .45s cubic-bezier(.16,.84,.24,1); }
 @media (max-width: 560px) { .journey ol { grid-template-columns: 1fr; } }
 .journey .chips li { padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; background: none; }
 .journey .chips li::before { display: none; }
+#octth { width: 100%; aspect-ratio: 1230 / 300; display: block; border-top: 1px solid var(--line); }

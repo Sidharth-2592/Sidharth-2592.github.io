@@ -110,6 +110,7 @@
       // median-ish clean-up: drop jumps, then smooth
       const clean = (a) => { const m = smooth(a, 25); return smooth(a.map((v, i) => (Math.abs(v - m[i]) > 18 ? m[i] : v)), 6); };
       ilm = clean(ilm); rpe = clean(rpe);
+      document.dispatchEvent(new CustomEvent("oct-layers", { detail: { ilm, rpe, w, h } }));
     } catch { /* canvas tainted: show image only */ }
     let on = true;
     const paint = () => {
@@ -958,5 +959,28 @@
     };
     requestAnimationFrame(draw);
   })();
+
+  /* ---------------------------------------------------------- OCT: 3D retinal thickness ribbon from the detected layers */
+  document.addEventListener("oct-layers", (ev) => {
+    const c = $("#octth"); if (!c) return; const x = c.getContext("2d"), W = 1230, H = 300, { ilm, rpe } = ev.detail;
+    const th0 = ilm.map((v, i) => (v > 0 && rpe[i] > 0 ? rpe[i] - v : NaN)), th = th0.map((_, i) => { let s = 0, k = 0; for (let j = i - 12; j <= i + 12; j++) if (!isNaN(th0[j])) { s += th0[j]; k++; } return k ? s / k : NaN; }), ok = th.filter((v) => !isNaN(v)), lo = Math.min(...ok), hi = Math.max(...ok);
+    const n = th.length, c0 = Math.floor(n * .2), c1 = Math.floor(n * .8); let fi = c0; for (let i = c0; i < c1; i++) if (th[i] < th[fi]) fi = i;
+    const col = (u) => { const a = [[122, 167, 255], [46, 230, 200], [242, 200, 107], [255, 122, 154]], s = Math.min(.999, Math.max(0, u)) * 3, k = s | 0, f = s - k; return a[k].map((v, j) => v + (a[k + 1][j] - v) * f); };
+    let visible = false; new IntersectionObserver((es) => (visible = es[0].isIntersecting)).observe(c);
+    const draw = (now) => { requestAnimationFrame(draw); if (!visible) return; const t = now / 1000, tilt = .55 + .12 * Math.sin(t * .5);
+      x.fillStyle = "#03060c"; x.fillRect(0, 0, W, H); const L = 60, R = W - 60, base = 250, depth = 70 * tilt, hs = 150 / (hi - lo + 1e-6);
+      const X = (i) => L + (i / (n - 1)) * (R - L - 60), step = 3;
+      for (const pass of [0, 1]) for (let i = 0; i < n - step; i += step) { if (isNaN(th[i]) || isNaN(th[i + step])) continue;
+        const u = (th[i] - lo) / (hi - lo), y1 = base - 20 - (th[i] - lo) * hs * .9, y2 = base - 20 - (th[i + step] - lo) * hs * .9, [r, g, b] = col(u);
+        if (pass === 0) { x.fillStyle = `rgba(${r},${g},${b},.9)`; x.beginPath(); x.moveTo(X(i), y1); x.lineTo(X(i + step) + .6, y2); x.lineTo(X(i + step) + 60.6, y2 - depth); x.lineTo(X(i) + 60, y1 - depth); x.closePath(); x.fill(); }
+        else { x.fillStyle = `rgb(${r * .4 | 0},${g * .4 | 0},${b * .4 | 0})`; x.beginPath(); x.moveTo(X(i), y1); x.lineTo(X(i + step) + .6, y2); x.lineTo(X(i + step) + .6, base); x.lineTo(X(i), base); x.closePath(); x.fill(); } }
+      x.strokeStyle = "rgba(255,255,255,.12)"; x.beginPath(); x.moveTo(L, base); x.lineTo(R - 60, base); x.lineTo(R, base - depth); x.stroke();
+      const fx = X(fi), fy = base - 20 - (th[fi] - lo) * hs * .9; x.strokeStyle = "#fff"; x.setLineDash([4, 5]); x.beginPath(); x.moveTo(fx + 30, fy - depth / 2 - 6); x.lineTo(fx + 30, 34); x.stroke(); x.setLineDash([]);
+      x.fillStyle = "#e9eef8"; x.font = "600 15px JetBrains Mono, monospace"; x.fillText("foveal pit · thinnest point", fx + 38, 30);
+      x.fillStyle = "#6f7c99"; x.font = "13px JetBrains Mono, monospace"; x.fillText("retinal thickness (RPE − ILM) along the scan, from the detected layers", L, H - 14);
+      const g2 = x.createLinearGradient(W - 230, 0, W - 70, 0); [0, .33, .66, 1].forEach((u) => { const [r, g, b] = col(u); g2.addColorStop(u, `rgb(${r},${g},${b})`); });
+      x.fillStyle = g2; x.fillRect(W - 230, 18, 160, 8); x.fillStyle = "#a9b4cc"; x.fillText("thin", W - 230, 44); x.fillText("thick", W - 108, 44); };
+    requestAnimationFrame(draw);
+  });
 
 })();
