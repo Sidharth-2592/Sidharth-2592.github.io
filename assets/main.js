@@ -346,6 +346,7 @@
     };
     const setMode = (m) => { mode = m; buf = []; t = 0; beat = 0; peaks = []; hrHist = [];
       $$("[data-sig]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.sig === m));
+      for (let i = 0; i < SPAN; i++) buf.push(gen[m](t++));
       const [a, b2, k1, k2] = info[m]; $("#sig-title").textContent = a; $("#sig-desc").textContent = b2; $("#sig-k1").textContent = k1; $("#sig-k2").textContent = k2; };
     $$("[data-sig]").forEach((b) => (b.onclick = () => setMode(b.dataset.sig)));
     setMode("ecg");
@@ -371,8 +372,17 @@
       x.clearRect(0, 0, W, H);
       x.strokeStyle = "rgba(255,255,255,.05)"; x.lineWidth = 1;
       for (let s = 0; s <= 6; s++) { const gx = (s / 6) * W; x.beginPath(); x.moveTo(gx, 0); x.lineTo(gx, H); x.stroke(); }
-      const X = (i) => ((i + SPAN - n) / SPAN) * W;
-      const plot = (arr, col, y0, amp, lw = 1.6) => { x.strokeStyle = col; x.lineWidth = lw * devicePixelRatio; x.beginPath(); arr.forEach((v, i) => (i ? x.lineTo(X(i), y0 - v * amp) : x.moveTo(X(i), y0 - v * amp))); x.stroke(); };
+      const X = (i, len = n) => (len === n ? ((i + SPAN - n) / SPAN) * W : (i / (len - 1)) * W);
+      const plot = (arr, col, y0, amp, lw = 1.6, fill = false) => {
+        x.beginPath(); arr.forEach((v, i) => (i ? x.lineTo(X(i, arr.length), y0 - v * amp) : x.moveTo(X(i, arr.length), y0 - v * amp)));
+        if (fill) { const g = x.createLinearGradient(0, y0 - amp, 0, y0 + amp * .3); g.addColorStop(0, col + "55"); g.addColorStop(1, col + "00"); x.save(); x.lineTo(X(arr.length - 1, arr.length), y0 + amp * .3); x.lineTo(X(0, arr.length), y0 + amp * .3); x.closePath(); x.fillStyle = g; x.fill(); x.restore();
+          x.beginPath(); arr.forEach((v, i) => (i ? x.lineTo(X(i, arr.length), y0 - v * amp) : x.moveTo(X(i, arr.length), y0 - v * amp))); }
+        x.strokeStyle = col; x.lineWidth = lw * devicePixelRatio; x.shadowColor = col; x.shadowBlur = 10 * devicePixelRatio; x.stroke(); x.shadowBlur = 0; };
+      // time axis
+      x.fillStyle = "rgba(169,180,204,.55)"; x.font = `${10 * devicePixelRatio}px JetBrains Mono, monospace`;
+      { const sp = mode === "eeg" ? 2 : 6; for (let s2 = 0; s2 <= sp; s2++) x.fillText(`${s2 - sp} s`, (s2 / sp) * W + 4 * devicePixelRatio, H - 6 * devicePixelRatio); }
+      // sweep cursor
+      x.fillStyle = "rgba(46,230,200,.9)"; x.fillRect(W - 2 * devicePixelRatio, 0, 2 * devicePixelRatio, H);
       if (n < 20) return;
       if (mode === "ecg") {
         // Pan–Tompkins: derivative → square → 150 ms moving window integration → adaptive threshold
@@ -381,7 +391,7 @@
         for (let i = 0; i < n; i++) { acc += sq[i] - (i >= win ? sq[i - win] : 0); mwi[i] = acc / win; }
         const thr = .35 * Math.max(...mwi); const pk = []; let i = 0;
         while (i < n) { if (mwi[i] > thr) { let j = i; while (j < n && mwi[j] > thr) j++; let best = Math.max(0, i - win), bv = -1e9; for (let k = Math.max(0, i - win); k < j; k++) if (buf[k] > bv) { bv = buf[k]; best = k; } if (j < n) pk.push(best); i = j + Math.round(.2 * FS); } else i++; }
-        plot(buf, "#ff7a9a", H * .55, H * .38);
+        plot(buf, "#ff7a9a", H * .55, H * .38, 1.8, true);
         const mw = Math.max(...mwi) || 1; x.globalAlpha = .45; plot(Array.from(mwi, (v) => v / mw), "#7aa7ff", H * .98, H * .2, 1.2); x.globalAlpha = 1;
         x.fillStyle = "#f2c86b"; pk.forEach((k) => { x.beginPath(); x.arc(X(k), H * .55 - buf[k] * H * .38 - 8 * devicePixelRatio, 4 * devicePixelRatio, 0, 7); x.fill(); });
         const rrs = pk.slice(1).map((k, j) => (k - pk[j]) / FS), hr = rrs.length ? 60 / (rrs.reduce((a, b) => a + b, 0) / rrs.length) : 0;
@@ -399,7 +409,10 @@
         const seg = (a, b) => { let s = 0; for (let i = a; i < b; i++) s += Math.abs(buf[i]); return s / (b - a); };
         const q = Math.floor(n / 6); bars(Array.from({ length: 6 }, (_, k) => ({ k: `${k + 1}s`, v: seg(k * q, (k + 1) * q), c: "#2ee6c8" })));
       } else {
-        plot(buf, "#b28cff", H * .5, H * .22, 1.3);
+        const eeg2 = buf.slice(-2 * FS); plot(eeg2, "#b28cff", H * .4, H * .16, 1.5, true);
+        // alpha-band component (8-13 Hz) shown below, extracted by a simple resonator filter
+        { const f0 = 10 / FS, r = .97, a1 = 2 * r * Math.cos(2 * Math.PI * f0), a2 = -r * r; let y1 = 0, y2 = 0; const alAll = buf.map((v) => { const y = (1 - r) * v + a1 * y1 + a2 * y2; y2 = y1; y1 = y; return y; }); const al = alAll.slice(-2 * FS), am = Math.max(...al.map(Math.abs)) || 1; al.forEach((v, i) => (al[i] = v / am));
+          plot(al, "#2ee6c8", H * .8, H * .11, 1.6); x.fillStyle = "#2ee6c8"; x.font = `${10 * devicePixelRatio}px JetBrains Mono, monospace`; x.fillText("α band (8-13 Hz)", 8 * devicePixelRatio, H * .7); }
         const L = 512, seg = buf.slice(-L); if (seg.length === L) {
           const w = seg.map((v, i) => v * (.5 - .5 * Math.cos((2 * Math.PI * i) / (L - 1))));
           const P = fft(Float64Array.from(w)), hz = (k) => (k * FS) / L, band = (a, b) => P.reduce((s, p, k) => (hz(k) >= a && hz(k) < b ? s + p : s), 0);
@@ -409,6 +422,98 @@
       }
     };
     requestAnimationFrame(loop);
+  })();
+
+  /* ---------------------------------------------------------- VLM explainer: image → patches → tokens → attention → prompt → report */
+  (async () => {
+    const c = $("#vx"); if (!c || !I.fundus) return;
+    const x = c.getContext("2d"), N = 560, G = 14, P = N / G; // 14×14 = 196 patches (ViT 224 px / 16 px)
+    let im; try { im = await load(I.fundus.src); } catch { return; }
+    const base = document.createElement("canvas"); base.width = base.height = N; const bx = base.getContext("2d"); bx.drawImage(im, 0, 0, N, N);
+    // real per-patch features: mean RGB, darkness (vessels), edge energy → normalised vector
+    let feats = [], thumbs = [];
+    try {
+      const d = bx.getImageData(0, 0, N, N).data;
+      for (let gy = 0; gy < G; gy++) for (let gx = 0; gx < G; gx++) {
+        let r = 0, g = 0, b = 0, e = 0, n = 0;
+        for (let y = gy * P; y < (gy + 1) * P; y += 2) for (let xx = gx * P; xx < (gx + 1) * P; xx += 2) {
+          const i = (y * N + xx) * 4; r += d[i]; g += d[i + 1]; b += d[i + 2]; n++;
+          if (xx + 2 < N) e += Math.abs(d[i + 1] - d[i + 9]);
+        }
+        const v = [r / n / 255, g / n / 255, b / n / 255, e / n / 40];
+        const m = Math.hypot(...v) || 1; feats.push(v.map((q) => q / m));
+        const t = document.createElement("canvas"); t.width = t.height = 20; t.getContext("2d").drawImage(base, gx * P, gy * P, P, P, 0, 0, 20, 20); thumbs.push(t.toDataURL());
+      }
+    } catch { feats = []; }
+    const inside = (k) => { const gx = k % G, gy = (k / G) | 0, cx = (gx + .5) * P - N / 2, cy = (gy + .5) * P - N / 2; return Math.hypot(cx, cy) < N * .45; };
+    const live = [...Array(G * G).keys()].filter(inside);
+    const cos = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0);
+    let step = 0, focus = live[Math.floor(live.length * .42)], t0 = performance.now(), auto = true, raf = 0;
+    const STEPS = [
+      ["1 · The image", "A fundus photograph goes in. A vision transformer first resizes it to a fixed size, here 224 × 224 pixels.", "input: 3 × 224 × 224 (RGB)"],
+      ["2 · Cut into patches", "The image is cut into a 14 × 14 grid of 16 × 16 pixel patches: the 'chunks' the model actually sees.", "224 / 16 = 14  →  14 × 14 = 196 patches\neach patch: 16 × 16 × 3 = 768 numbers"],
+      ["3 · Patches become tokens", "Each patch is flattened and multiplied by a learned matrix, giving one token vector. A position embedding tells the model where the patch came from.", "token_i = W_e · flatten(patch_i) + pos_i\n196 tokens × 768 dims  (+1 [CLS])"],
+      ["4 · Self-attention", "Every token looks at every other token. Hover or tap a patch: brighter patches are the ones it attends to most. Here similarity is computed live from the real pixels.", "attn = softmax(Q · Kᵀ / √d) · V\n196 × 196 attention map per head"],
+      ["5 · Join the clinical prompt", "A projector maps image tokens into the language model's space. They are placed in front of the text tokens of the question.", "[img × 196] + [text tokens]  →  LLM\nLoRA adapters: only ~0.5 % of weights trained"],
+      ["6 · The report, token by token", "The fine-tuned LLM writes the answer one token at a time, each new token attending to the image tokens and everything written so far.", "p(word_t | image, prompt, words < t)"],
+    ];
+    const PROMPT = ["<s>", "Describe", "the", "findings", "in", "this", "fundus", "image", "."];
+    const REPORT = ["Findings:", "optic", "disc", "well", "defined,", "cup-to-disc", "≈", "0.3;", "retinal", "vessels", "normal", "calibre;", "macula", "clear.", "Impression:", "no", "diabetic", "retinopathy.", "</s>"];
+    const strip = $("#vx-strip");
+    const setStep = (k) => {
+      step = (k + STEPS.length) % STEPS.length; t0 = performance.now();
+      const [a, b, m] = STEPS[step]; $("#vx-title").textContent = a; $("#vx-text").textContent = b; $("#vx-math").textContent = m;
+      $$("[data-vx]").forEach((q) => q.setAttribute("aria-selected", +q.dataset.vx === step));
+      strip.innerHTML = "";
+      if (step === 2 || step === 3) strip.innerHTML = live.slice(0, 48).map((q, i) => `<span class="tk img" style="background-image:url(${thumbs[q] || ""});animation-delay:${i * 18}ms"></span>`).join("") + `<span class="tk sys">… ${live.length} tokens</span>`;
+      if (step === 4) strip.innerHTML = `<span class="tk img" style="background-image:url(${thumbs[focus] || ""})"></span><span class="tk sys">× 196</span>` + PROMPT.map((w, i) => `<span class="tk txt" style="animation-delay:${i * 60}ms">${esc(w)}</span>`).join("");
+    };
+    $$("[data-vx]").forEach((q) => (q.onclick = () => { auto = false; $("#vx-play").setAttribute("aria-pressed", false); setStep(+q.dataset.vx); }));
+    $("#vx-next").onclick = () => { auto = false; $("#vx-play").setAttribute("aria-pressed", false); setStep(step + 1); };
+    $("#vx-prev").onclick = () => { auto = false; $("#vx-play").setAttribute("aria-pressed", false); setStep(step - 1); };
+    $("#vx-play").onclick = (e) => { auto = !auto; e.currentTarget.setAttribute("aria-pressed", auto); t0 = performance.now(); };
+    const pick = (ev) => { const r = c.getBoundingClientRect(), px = ((ev.clientX - r.left) / r.width) * N, py = ((ev.clientY - r.top) / r.height) * N; const k = Math.floor(py / P) * G + Math.floor(px / P); if (inside(k)) { focus = k; if (step !== 3) setStep(3); auto = false; $("#vx-play").setAttribute("aria-pressed", false); } };
+    c.addEventListener("pointermove", (e) => step === 3 && pick(e)); c.addEventListener("click", pick);
+
+    const grid = (alpha) => { x.strokeStyle = `rgba(46,230,200,${alpha})`; x.lineWidth = 1; for (let i = 1; i < G; i++) { x.beginPath(); x.moveTo(i * P, 0); x.lineTo(i * P, N); x.stroke(); x.beginPath(); x.moveTo(0, i * P); x.lineTo(N, i * P); x.stroke(); } };
+    const draw = (now) => {
+      raf = requestAnimationFrame(draw);
+      const e = (now - t0) / 1000;
+      if (auto && e > 6.5) setStep(step + 1);
+      x.clearRect(0, 0, N, N); x.fillStyle = "#000"; x.fillRect(0, 0, N, N);
+      if (step === 0) { x.globalAlpha = Math.min(1, e / .6); x.drawImage(base, 0, 0); x.globalAlpha = 1; x.strokeStyle = "#2ee6c8"; x.lineWidth = 3; x.strokeRect(1.5, 1.5, N - 3, N - 3);
+        x.fillStyle = "rgba(5,8,15,.8)"; x.fillRect(14, 14, 132, 30); x.fillStyle = "#2ee6c8"; x.font = "15px JetBrains Mono, monospace"; x.fillText("224 × 224 px", 24, 35); }
+      if (step === 1) { x.drawImage(base, 0, 0); const k = Math.min(G, Math.floor(e * 6)); x.strokeStyle = "rgba(46,230,200,.9)"; x.lineWidth = 1.2;
+        for (let i = 1; i < G; i++) { if (i <= k) { x.beginPath(); x.moveTo(i * P, 0); x.lineTo(i * P, N); x.stroke(); x.beginPath(); x.moveTo(0, i * P); x.lineTo(N, i * P); x.stroke(); } }
+        const hl = live[Math.floor(e * 4) % live.length]; x.strokeStyle = "#f2c86b"; x.lineWidth = 3; x.strokeRect((hl % G) * P, ((hl / G) | 0) * P, P, P); }
+      if (step === 2) { // patches lift out and fly into a sequence
+        const pr = Math.min(1, e / 2.4);
+        x.globalAlpha = .25; x.drawImage(base, 0, 0); x.globalAlpha = 1; grid(.25);
+        live.forEach((k, i) => { const gx = k % G, gy = (k / G) | 0, sx = gx * P, sy = gy * P;
+          const cols = 12, tx = 20 + (i % cols) * 44, ty = 20 + Math.floor(i / cols) * 44, q = Math.max(0, Math.min(1, pr * 1.6 - (i / live.length) * .6)), ez = q * q * (3 - 2 * q);
+          const X = sx + (tx - sx) * ez, Y = sy + (ty - sy) * ez, S = P + (34 - P) * ez;
+          x.drawImage(base, sx, sy, P, P, X, Y, S, S); if (ez > .98) { x.strokeStyle = "rgba(46,230,200,.7)"; x.lineWidth = 1; x.strokeRect(X, Y, S, S); } });
+      }
+      if (step === 3) { x.drawImage(base, 0, 0);
+        if (feats.length) { const f = feats[focus], sims = live.map((k) => [k, Math.exp(cos(f, feats[k]) * 14)]), z = sims.reduce((s, q) => s + q[1], 0), mx = Math.max(...sims.map((q) => q[1]));
+          x.fillStyle = "rgba(0,0,0,.85)"; x.fillRect(0, 0, N, N);
+          const mn = Math.min(...sims.map((q) => q[1])); for (const [k, w] of sims) { const a = ((w - mn) / (mx - mn || 1)) ** 2.2; x.globalAlpha = .08 + .92 * a; x.drawImage(base, (k % G) * P, ((k / G) | 0) * P, P, P, (k % G) * P, ((k / G) | 0) * P, P, P); }
+          x.globalAlpha = 1; const fx = (focus % G + .5) * P, fy = (((focus / G) | 0) + .5) * P;
+          const top = [...sims].sort((a, b) => b[1] - a[1]).slice(1, 9);
+          for (const [k, w] of top) { const tx = (k % G + .5) * P, ty = (((k / G) | 0) + .5) * P; x.strokeStyle = `rgba(242,200,107,${.25 + .6 * w / mx})`; x.lineWidth = 1 + 2.5 * w / mx; x.beginPath(); x.moveTo(fx, fy); x.quadraticCurveTo((fx + tx) / 2, Math.min(fy, ty) - 40, tx, ty); x.stroke(); }
+          x.strokeStyle = "#2ee6c8"; x.lineWidth = 3; x.strokeRect((focus % G) * P, ((focus / G) | 0) * P, P, P);
+          x.fillStyle = "rgba(5,8,15,.8)"; x.fillRect(14, N - 44, 270, 30); x.fillStyle = "#e9eef8"; x.font = "13px JetBrains Mono, monospace"; x.fillText(`query patch ${focus} · top weight ${(top[0][1] / z * 100).toFixed(1)} %`, 24, N - 24); }
+      }
+      if (step === 4) { x.globalAlpha = .35; x.drawImage(base, 0, 0); x.globalAlpha = 1; grid(.2);
+        const pr = Math.min(1, e / 1.5); x.fillStyle = "rgba(46,230,200,.18)"; x.fillRect(0, 0, N, N * pr * .5);
+        x.fillStyle = "#e9eef8"; x.font = "500 20px Inter, sans-serif"; x.fillText("image tokens  →  projector  →  LLM", 70, N / 2 + 6); x.fillStyle = "#b28cff"; x.font = "15px JetBrains Mono, monospace"; x.fillText("+ \"Describe the findings in this fundus image.\"", 40, N / 2 + 40); }
+      if (step === 5) { x.globalAlpha = .55; x.drawImage(base, 0, 0); x.globalAlpha = 1;
+        const n = Math.min(REPORT.length, Math.floor(e * 3.2)); if (strip.children.length !== n) strip.innerHTML = REPORT.slice(0, n).map((w) => `<span class="tk out">${esc(w)}</span>`).join("");
+        const k = live[(n * 37) % live.length]; x.strokeStyle = "#f2c86b"; x.lineWidth = 3; x.strokeRect((k % G) * P, ((k / G) | 0) * P, P, P);
+        x.fillStyle = "rgba(5,8,15,.82)"; x.fillRect(14, N - 44, 300, 30); x.fillStyle = "#ffe2a3"; x.font = "13px JetBrains Mono, monospace"; x.fillText(`generating token ${n} / ${REPORT.length}`, 24, N - 24); }
+    };
+    setStep(0);
+    new IntersectionObserver((es) => { cancelAnimationFrame(raf); if (es[0].isIntersecting) { t0 = performance.now(); raf = requestAnimationFrame(draw); } }).observe(c);
   })();
 
   /* ---------------------------------------------------------- source link under every image */
