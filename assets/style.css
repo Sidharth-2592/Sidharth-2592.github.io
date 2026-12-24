@@ -427,3 +427,17 @@ dialog.pop[open] { animation: popin .45s cubic-bezier(.16,.84,.24,1); }
 .journey .chips li { padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; background: none; }
 .journey .chips li::before { display: none; }
 #octth { width: 100%; aspect-ratio: 1230 / 300; display: block; border-top: 1px solid var(--line); }
+
+/* ---------- phone menu + compact collaborate */
+.menu-btn { display: none; width: 42px; height: 42px; border-radius: 12px; border: 1px solid var(--line); background: #0b1220cc; cursor: pointer; padding: 11px 10px; flex-direction: column; justify-content: space-between; }
+.menu-btn span { display: block; height: 2px; border-radius: 2px; background: var(--ink); transition: .3s; }
+.nav.open .menu-btn span:nth-child(1) { transform: translateY(7.5px) rotate(45deg); } .nav.open .menu-btn span:nth-child(2) { opacity: 0; } .nav.open .menu-btn span:nth-child(3) { transform: translateY(-7.5px) rotate(-45deg); }
+@media (max-width: 900px) {
+  .menu-btn { display: flex; margin-left: auto; }
+  .nav.open nav { display: flex !important; position: fixed; top: 64px; left: 12px; right: 12px; flex-direction: column; gap: 4px; padding: 14px; border-radius: 18px; border: 1px solid #2ee6c844;
+    background: linear-gradient(160deg, #0d1526f7, #070b14fb); backdrop-filter: blur(14px); box-shadow: 0 40px 120px -30px #000; animation: popin .35s cubic-bezier(.16,.84,.24,1); }
+  .nav.open nav a { display: block !important; font-size: 1.05rem; padding: 12px 10px; border-radius: 10px; color: var(--ink); }
+  .nav.open nav a:hover { background: #2ee6c812; }
+}
+@media (max-width: 600px) { .collab-btn { padding: 11px 14px; font-size: .8rem; } }
+@media (max-width: 900px) { .nav.open nav { background: #070b14; } }

@@ -983,4 +983,10 @@
     requestAnimationFrame(draw);
   });
 
+  /* ---------------------------------------------------------- phone menu */
+  (() => { const hd = $(".nav"), b = $(".menu-btn"); if (!b) return;
+    const set = (on) => { hd.classList.toggle("open", on); b.setAttribute("aria-expanded", on); };
+    b.onclick = () => set(!hd.classList.contains("open")); $$("#site-nav a").forEach((a) => (a.onclick = () => set(false)));
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") set(false); }); })();
+
 })();
