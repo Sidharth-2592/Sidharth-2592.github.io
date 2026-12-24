@@ -1000,4 +1000,15 @@
     $$(".flip", box).forEach((f) => { f.onclick = (e) => { if (!e.target.closest("a")) f.classList.toggle("on"); }; f.onkeydown = (e) => { if (e.key === "Enter") f.classList.toggle("on"); }; });
   })();
 
+  /* ---------------------------------------------------------- cursor light + magnetic buttons */
+  if (fine && !reduce) {
+    const gl = $(".glow"); let tx = -999, ty = -999, cx = -999, cy = -999;
+    addEventListener("pointermove", (e) => { tx = e.clientX; ty = e.clientY; }, { passive: true });
+    const loop = () => { cx += (tx - cx) * .12; cy += (ty - cy) * .12; gl.style.setProperty("--gx", cx + "px"); gl.style.setProperty("--gy", cy + "px"); requestAnimationFrame(loop); }; loop();
+    $$(".btn, .collab-btn").forEach((b) => {
+      b.addEventListener("pointermove", (e) => { const r = b.getBoundingClientRect(); b.style.transform = `translate(${(e.clientX - r.left - r.width / 2) * .18}px, ${(e.clientY - r.top - r.height / 2) * .28}px)`; });
+      b.addEventListener("pointerleave", () => (b.style.transform = ""));
+    });
+  }
+
 })();

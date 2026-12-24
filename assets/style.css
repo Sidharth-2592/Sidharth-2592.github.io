@@ -458,3 +458,9 @@ dialog.pop[open] { animation: popin .45s cubic-bezier(.16,.84,.24,1); }
 @media (max-width: 900px) { .flips { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 560px) { .flips { grid-template-columns: 1fr; } .flip { height: 230px; } }
 .face h3 { display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; } .flip { height: 268px; }
+
+/* ---------- cursor light + magnetic buttons */
+.glow { position: fixed; left: 0; top: 0; width: 640px; height: 640px; margin: -320px 0 0 -320px; border-radius: 50%; pointer-events: none; z-index: 0;
+  background: radial-gradient(circle, #2ee6c814 0%, #7aa7ff0d 30%, transparent 65%); transform: translate3d(var(--gx, -999px), var(--gy, -999px), 0); transition: opacity .4s; mix-blend-mode: screen; }
+@media (pointer: coarse) { .glow { display: none; } }
+.btn, .collab-btn { transition: transform .25s cubic-bezier(.2,.8,.2,1), box-shadow .25s, background .25s; }
