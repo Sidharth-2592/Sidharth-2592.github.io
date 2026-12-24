@@ -146,11 +146,23 @@
         const v = Math.min(1, Math.pow(sm[i] / (hi * .35 || 1), .9));
         vessels.data.set(mask[i] ? [8 + v * 38, 12 + v * 218, 20 + v * 180, 255] : [0, 0, 0, 255], i * 4);
       }
+      // optic disc = brightest spot of a heavily blurred green channel: the vessel tree grows out from there
+      const bb = blur(gch, N, N, 18); let bi = 0; for (let i = 0; i < N * N; i++) if (mask[i] && bb[i] > bb[bi]) bi = i; var disc = [bi % N, (bi / N) | 0];
     } catch { green = vessels = null; }
-    const show = (k) => { if (k === "raw" || !green) x.putImageData(raw, 0, 0); else x.putImageData(k === "green" ? green : vessels, 0, 0);
+    const vc = document.createElement("canvas"); vc.width = vc.height = N; if (vessels) vc.getContext("2d").putImageData(vessels, 0, 0);
+    let anim = 0;
+    const grow = () => { if (!vessels) return; const my = ++anim, t0 = performance.now(), D = 2400, [dx, dy] = disc;
+      const f = (now) => { if (my !== anim) return; const p = Math.min(1, (now - t0) / D), r = (1 - (1 - p) ** 3) * N * 1.1;
+        x.fillStyle = "#000"; x.fillRect(0, 0, N, N); x.save(); x.beginPath(); x.arc(dx, dy, r, 0, 7); x.clip(); x.drawImage(vc, 0, 0); x.restore();
+        if (p < 1) { x.strokeStyle = `rgba(46,230,200,${.7 * (1 - p)})`; x.lineWidth = 3; x.shadowColor = "#2ee6c8"; x.shadowBlur = 18; x.beginPath(); x.arc(dx, dy, r, 0, 7); x.stroke(); x.shadowBlur = 0;
+          x.fillStyle = "#e9eef8"; x.font = "15px JetBrains Mono, monospace"; x.fillText("tracing vessels from the optic disc…", 20, N - 22); requestAnimationFrame(f); } };
+      requestAnimationFrame(f); };
+    const show = (k) => { anim++; if (k === "raw" || !green) x.putImageData(raw, 0, 0); else if (k === "green") x.putImageData(green, 0, 0); else grow();
       $$("[data-fv]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.fv === k)); };
     $$("[data-fv]").forEach((b) => (b.onclick = () => show(b.dataset.fv)));
-    show(green ? "vessels" : "raw");
+    if (green) { x.putImageData(vessels, 0, 0); $$("[data-fv]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.fv === "vessels"));
+      const io = new IntersectionObserver((es) => { if (es[0].isIntersecting) { io.disconnect(); grow(); } }, { threshold: .4 }); io.observe(c); }
+    else show("raw");
   })();
 
   /* ---------------------------------------------------------- DR fundus: bright-lesion candidates */
