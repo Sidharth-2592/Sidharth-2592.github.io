@@ -464,3 +464,4 @@ dialog.pop[open] { animation: popin .45s cubic-bezier(.16,.84,.24,1); }
   background: radial-gradient(circle, #2ee6c814 0%, #7aa7ff0d 30%, transparent 65%); transform: translate3d(var(--gx, -999px), var(--gy, -999px), 0); transition: opacity .4s; mix-blend-mode: screen; }
 @media (pointer: coarse) { .glow { display: none; } }
 .btn, .collab-btn { transition: transform .25s cubic-bezier(.2,.8,.2,1), box-shadow .25s, background .25s; }
+#mric { aspect-ratio: auto !important; height: auto; }

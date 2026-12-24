@@ -158,9 +158,9 @@
     <div class="rad2">
       <figure class="panel" data-img="mri">
         <div class="panel-head mono"><span>MRI · sagittal</span>
-          <span class="seg-btns" role="group" aria-label="MRI view"><button class="mini" data-mv="raw" aria-pressed="false">raw</button><button class="mini" data-mv="edges" aria-pressed="true">edges</button></span></div>
-        <div class="stage dark"><canvas id="mric" width="640" height="640" aria-label="Sagittal head MRI with edge map"></canvas></div>
-        <figcaption class="mono">Sobel gradient magnitude, overlaid on the scan</figcaption>
+          <span class="seg-btns" role="group" aria-label="MRI view"><button class="mini" data-mv="raw" aria-pressed="false">raw</button><button class="mini" data-mv="edges" aria-pressed="true">edges</button><button class="mini" data-mv="kmeans" aria-pressed="false">clusters</button></span></div>
+        <div class="stage dark"><canvas id="mric" width="640" height="553" aria-label="Sagittal head MRI with edge map"></canvas></div>
+        <figcaption class="mono" id="mri-cap">Sobel gradient magnitude, overlaid on the scan</figcaption>
       </figure>
       <figure class="panel" data-img="xray">
         <div class="panel-head mono"><span>X-ray · chest PA</span>

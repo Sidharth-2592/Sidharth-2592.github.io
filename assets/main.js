@@ -255,9 +255,18 @@
     let im; try { im = await load(I.mri.src); } catch { return; }
     const W = 640, H = Math.round(W * im.naturalHeight / im.naturalWidth); c.width = W; c.height = H;
     const x = c.getContext("2d"); x.drawImage(im, 0, 0, W, H);
-    const raw = x.getImageData(0, 0, W, H); let edges = null;
+    const raw = x.getImageData(0, 0, W, H); let edges = null, km = null;
     try {
       const g = new Float32Array(W * H); for (let i = 0; i < g.length; i++) g[i] = (raw.data[i * 4] + raw.data[i * 4 + 1] + raw.data[i * 4 + 2]) / 3;
+      // k-means (k = 4) on intensity of the non-background pixels: background / dark / mid / bright tissue clusters
+      { const K = 4, cen = [20, 70, 130, 200], sm = blur(g, W, H, 1);
+        for (let it = 0; it < 12; it++) { const sum = new Float64Array(K), n = new Float64Array(K);
+          for (let i = 0; i < W * H; i += 3) { const v = sm[i]; let b = 0; for (let k = 1; k < K; k++) if (Math.abs(v - cen[k]) < Math.abs(v - cen[b])) b = k; sum[b] += v; n[b]++; }
+          for (let k = 0; k < K; k++) if (n[k]) cen[k] = sum[k] / n[k]; }
+        cen.sort((a, b) => a - b); const COL = [[0, 0, 0], [122, 167, 255], [178, 140, 255], [46, 230, 200]];
+        km = new ImageData(W, H);
+        for (let i = 0; i < W * H; i++) { const v = sm[i]; let b = 0; for (let k = 1; k < K; k++) if (Math.abs(v - cen[k]) < Math.abs(v - cen[b])) b = k;
+          const r = raw.data[i * 4] * .35, a = b ? .78 : 0; km.data.set([r * (1 - a) + COL[b][0] * a, r * (1 - a) + COL[b][1] * a, r * (1 - a) + COL[b][2] * a, 255], i * 4); } }
       const s = blur(g, W, H, 1), m = new Float32Array(W * H); let hi = 0;
       for (let y = 1; y < H - 1; y++) for (let xx = 1; xx < W - 1; xx++) {
         const i = y * W + xx, a = (o) => s[i + o];
@@ -269,7 +278,7 @@
       for (let i = 0; i < W * H; i++) { const v = Math.min(1, (m[i] / (hi * .35)) ** .8), b = raw.data[i * 4] * .45;
         edges.data.set([b * (1 - v) + 46 * v, b * (1 - v) + 230 * v, b * (1 - v) + 200 * v, 255], i * 4); }
     } catch {}
-    const show = (k) => { x.putImageData(k === "edges" && edges ? edges : raw, 0, 0); $$("[data-mv]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.mv === k)); };
+    const show = (k) => { x.putImageData(k === "edges" && edges ? edges : k === "kmeans" && km ? km : raw, 0, 0); const cap = $("#mri-cap"); if (cap) cap.textContent = k === "kmeans" ? "k-means (k = 4) intensity clusters, computed live · colours are clusters, not a clinical segmentation" : k === "edges" ? "Sobel gradient magnitude, overlaid on the scan" : "original scan"; $$("[data-mv]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.mv === k)); };
     $$("[data-mv]").forEach((b) => (b.onclick = () => show(b.dataset.mv)));
     show("edges");
   })();
