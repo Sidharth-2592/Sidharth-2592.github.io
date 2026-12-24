@@ -483,3 +483,5 @@ dialog.pop[open] { animation: popin .45s cubic-bezier(.16,.84,.24,1); }
 .ch-bar { height: 8px; border-radius: 8px; background: #ffffff0d; overflow: hidden; } .ch-bar i { display: block; height: 100%; border-radius: 8px; background: linear-gradient(90deg, var(--teal), var(--violet), #ff7a9a); transition: width .6s cubic-bezier(.2,.8,.2,1); }
 .chunk-side .small { font-family: Inter, sans-serif; margin: 0; color: var(--ink3); }
 @media (max-width: 900px) { .chunk-grid { grid-template-columns: 1fr; } .chunk-side { border-left: 0; border-top: 1px solid var(--line); } }
+
+#sig-r3[hidden] { display: none !important; }

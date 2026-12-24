@@ -418,6 +418,7 @@
       // sweep cursor
       x.fillStyle = "rgba(46,230,200,.9)"; x.fillRect(W - 2 * devicePixelRatio, 0, 2 * devicePixelRatio, H);
       if (n < 20) return;
+      $("#sig-r3").hidden = mode !== "ecg";
       if (mode === "ecg") {
         // Pan–Tompkins: derivative → square → 150 ms moving window integration → adaptive threshold
         const d = buf.map((v, i) => (i < 2 || i > n - 3 ? 0 : (2 * buf[i + 1] + buf[i + 2] - buf[i - 2] - 2 * buf[i - 1]) / 8));
@@ -430,6 +431,7 @@
         x.fillStyle = "#f2c86b"; pk.forEach((k) => { x.beginPath(); x.arc(X(k), H * .55 - buf[k] * H * .38 - 8 * devicePixelRatio, 4 * devicePixelRatio, 0, 7); x.fill(); });
         const rrs = pk.slice(1).map((k, j) => (k - pk[j]) / FS), hr = rrs.length ? 60 / (rrs.reduce((a, b) => a + b, 0) / rrs.length) : 0;
         $("#sig-v1").textContent = hr ? `${hr.toFixed(0)} bpm` : "--"; $("#sig-v2").textContent = pk.length;
+        { const dd = rrs.slice(1).map((r, j) => (r - rrs[j]) * 1000), rm = dd.length ? Math.sqrt(dd.reduce((s, v) => s + v * v, 0) / dd.length) : 0; $("#sig-v3").textContent = rm ? `${rm.toFixed(0)} ms` : "--"; }
         bars(rrs.slice(-6).map((r, j) => ({ k: `RR${j + 1}`, v: r, c: "#ff7a9a" })));
       } else if (mode === "emg") {
         const win = Math.round(.1 * FS), rms = new Float32Array(n); let acc = 0;
