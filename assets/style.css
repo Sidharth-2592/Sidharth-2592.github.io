@@ -446,7 +446,8 @@ dialog.pop[open] { animation: popin .45s cubic-bezier(.16,.84,.24,1); }
 .flips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 1.8rem 0 2.2rem; perspective: 1400px; }
 .flip { height: 250px; cursor: pointer; outline: none; }
 .flip-in { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform .8s cubic-bezier(.2,.8,.2,1); }
-.flip:hover .flip-in, .flip.on .flip-in, .flip:focus-visible .flip-in { transform: rotateY(180deg); }
+.flip.on .flip-in, .flip:focus-visible .flip-in { transform: rotateY(180deg); }
+@media (hover: hover) { .flip:hover .flip-in { transform: rotateY(180deg); } }
 .face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 18px; padding: 20px; border: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
 .face.front { background: radial-gradient(120% 90% at 0% 0%, #2ee6c822, transparent 60%), linear-gradient(180deg, #0d1730, #070c18); }
 .face.front::after { content: ""; position: absolute; right: -40px; bottom: -40px; width: 160px; height: 160px; border-radius: 50%; border: 1px solid #2ee6c833; box-shadow: 0 0 0 20px #2ee6c80a, 0 0 0 40px #7aa7ff08; }
@@ -520,3 +521,4 @@ h2.words.in .w { opacity: 1; transform: none; filter: none; }
 .orbit-ring span { transform: rotateY(calc(var(--k) * 360deg / 14)) translateZ(min(30vw, 330px)); font-size: .85rem; }
 @keyframes orbit { from { transform: rotateX(-3deg) rotateY(0); } to { transform: rotateX(-3deg) rotateY(-360deg); } }
 .vx-steps { list-style: none; padding-left: 0; } .vx-steps > li::marker { content: ""; }
+.face.back .bt { margin: 0; font-size: .86rem; color: var(--ink2); line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; } .face.back .chips { margin: 0; }
