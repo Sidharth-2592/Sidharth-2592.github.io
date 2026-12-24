@@ -926,7 +926,8 @@
       </form>`;
     document.body.append(fab);
     const btn = fab.querySelector(".collab-btn"), card = fab.querySelector(".collab-card"), mail = S.email;
-    fab.querySelector(".collab-mail").innerHTML = mail ? `or write to <a href="mailto:${esc(mail)}">${esc(mail)}</a>` : "";
+    fab.querySelector(".collab-mail").innerHTML = mail ? `or write to <a href="mailto:${esc(mail)}">${esc(mail)}</a> <button type="button" class="mini copy-mail">copy</button>` : "";
+    { const cb = fab.querySelector(".copy-mail"); if (cb) cb.onclick = async () => { try { await navigator.clipboard.writeText(mail); cb.textContent = "copied ✓"; } catch { cb.textContent = "select & copy"; } setTimeout(() => (cb.textContent = "copy"), 1800); }; }
     const show = (on) => { card.hidden = !on; btn.setAttribute("aria-expanded", on); fab.classList.toggle("open", on); if (on) card.querySelector("[name=n]").focus(); };
     btn.onclick = () => show(card.hidden); fab.querySelector(".collab-x").onclick = () => show(false);
     document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !card.hidden) show(false); });
