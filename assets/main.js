@@ -935,4 +935,28 @@
     requestAnimationFrame(draw);
   })();
 
+  /* ---------------------------------------------------------- acquisition chain: the signal after each stage */
+  (() => {
+    const c = $("#chain"); if (!c) return; const x = c.getContext("2d"), W = 1520, H = 250, FS = 1000, NS = 600;
+    const ST = [["electrode", "µV · drift + 50 Hz hum", "#ff7a9a"], ["INA ×1000", "amplified", "#f2c86b"], ["HPF 0.5 Hz", "drift removed", "#7aa7ff"], ["notch 50 Hz", "hum removed", "#b28cff"], ["24-bit ADC", "sampled · 1 kS/s", "#2ee6c8"]];
+    let t = 0, visible = false; new IntersectionObserver((es) => (visible = es[0].isIntersecting)).observe(c);
+    const emg = (s) => { const u = (s / FS) % 2, env = Math.exp(-((u - 1) ** 2) / .06); return env * (Math.sin(s * .9) * .5 + Math.sin(s * 1.7 + 1) * .3 + Math.sin(s * 3.1) * .2 + (Math.sin(s * 12.9898) * 43758.5453 % 1) * .6); };
+    const draw = () => { requestAnimationFrame(draw); if (!visible) return; t += 8;
+      x.fillStyle = "#03060c"; x.fillRect(0, 0, W, H); const pw = W / 5;
+      ST.forEach(([name, sub, col], k) => { const x0 = k * pw + 14, w = pw - 28, y0 = 46, h = 150;
+        x.fillStyle = "rgba(255,255,255,.03)"; x.fillRect(x0, y0, w, h); x.strokeStyle = "rgba(255,255,255,.07)"; x.strokeRect(x0, y0, w, h);
+        x.beginPath(); x.moveTo(x0, y0 + h / 2); x.lineTo(x0 + w, y0 + h / 2); x.strokeStyle = "rgba(255,255,255,.06)"; x.stroke();
+        x.strokeStyle = col; x.lineWidth = 2; x.shadowColor = col; x.shadowBlur = 8; x.beginPath();
+        for (let i = 0; i < NS; i++) { const s = t + i, tt = s / FS, e = emg(s), drift = 1.6 * Math.sin(tt * 1.3) + .8 * Math.sin(tt * .4), hum = .9 * Math.sin(2 * Math.PI * 50 * tt);
+          let v = k === 0 ? (e * .25 + drift * .35 + hum * .35) : k === 1 ? (e * .5 + drift * .7 + hum * .7) : k === 2 ? (e * .7 + hum * .7) : (e * .8);
+          if (k === 4) v = Math.round(v * 6) / 6;
+          const px = x0 + (i / (NS - 1)) * w, py = y0 + h / 2 - Math.max(-1, Math.min(1, v / 1.6)) * (h / 2 - 6);
+          if (k === 4 && i) { x.lineTo(px, x._py); } i ? x.lineTo(px, py) : x.moveTo(px, py); x._py = py; }
+        x.stroke(); x.shadowBlur = 0;
+        x.fillStyle = col; x.font = "600 20px JetBrains Mono, monospace"; x.fillText(name, x0, 30); x.fillStyle = "#6f7c99"; x.font = "17px JetBrains Mono, monospace"; x.fillText(sub, x0, y0 + h + 30);
+        if (k < 4) { x.fillStyle = "#ffffff33"; x.font = "26px Inter, sans-serif"; x.fillText("→", x0 + w + 2, y0 + h / 2 + 8); } });
+    };
+    requestAnimationFrame(draw);
+  })();
+
 })();

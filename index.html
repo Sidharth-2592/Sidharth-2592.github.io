@@ -358,8 +358,12 @@
             <text x="716" y="186" class="lbl">BLE</text>
           </g>
           <path class="pulse" d="M54 80 H 110"/>
+          <g class="flow"><circle r="4"><animateMotion dur="2.6s" repeatCount="indefinite" path="M54 80 H 110 L 190 110 H 700"/></circle>
+            <circle r="4"><animateMotion dur="2.6s" begin="-.87s" repeatCount="indefinite" path="M54 140 H 110 L 190 110 H 700"/></circle>
+            <circle r="4"><animateMotion dur="2.6s" begin="-1.74s" repeatCount="indefinite" path="M54 80 H 110 L 190 110 H 700"/></circle></g>
         </svg>
-        <figcaption class="mono">typical biopotential acquisition chain — the design behind low-cost EMG/EEG modules</figcaption>
+        <canvas id="chain" width="1520" height="250" aria-label="What the signal looks like after each stage of the chain"></canvas>
+        <figcaption class="mono">typical biopotential acquisition chain — the design behind low-cost EMG/EEG modules · below: the same simulated EMG burst after each stage</figcaption>
       </figure>
       <div class="gallery" id="hw-gallery"></div>
     </div>
