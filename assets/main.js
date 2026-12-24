@@ -84,7 +84,7 @@
   /* ---------------------------------------------------------- image loading helper (CORS for live processing) */
   const load = (src) => new Promise((ok, bad) => { const im = new Image(); im.crossOrigin = "anonymous"; im.onload = () => ok(im); im.onerror = bad; im.src = src; });
   const I = S.images || {};
-  for (const id of ["ct", "mri", "xray"]) { const el = $("#" + id); if (el && I[id]) el.src = I[id].src; }
+  const srcLink = (i) => `<a class="src mono" href="${esc(i.page)}" target="_blank" rel="noopener">Image source: ${esc(i.credit)} ↗</a>`;
 
   /* box blur on a single-channel Float32Array (separable, radius r) */
   function blur(src, w, h, r) {
@@ -201,16 +201,12 @@
     } catch { /* image only */ }
   })();
 
-  /* ---------------------------------------------------------- CT window / level */
-  const wl = $("#wl"), ct = $("#ct");
-  if (wl && ct) { const f = () => (ct.style.filter = `contrast(${wl.value / 100}) brightness(${1.25 - wl.value / 400})`); wl.oninput = f; f(); }
-
   /* ---------------------------------------------------------- hardware gallery: own PCBs first, then open-licence boards */
   (() => {
     const g = $("#hw-gallery"); if (!g) return;
     const own = (S.pcbs || []).map((p) => ({ ...p, own: true }));
-    const open = ["openbci", "eegcap", "headset", "ekg"].filter((k) => I[k]).map((k) => ({ src: I[k].src, t: I[k].credit.split(" · ")[0], note: "open-licence reference" }));
-    g.innerHTML = [...own, ...open].map((p) => `<figure class="panel ${p.own ? "own" : ""}"><div class="stage"><img src="${esc(p.src)}" alt="${esc(p.t)}" loading="lazy"></div><figcaption class="mono"><b style="color:var(--ink)">${esc(p.t)}</b>${p.note ? " · " + esc(p.note) : ""}</figcaption></figure>`).join("");
+    const open = ["openbci", "eegcap", "headset", "ekg"].filter((k) => I[k]).map((k) => ({ src: I[k].src, t: I[k].credit.split(" · ")[0], img: I[k] }));
+    g.innerHTML = [...own, ...open].map((p) => `<figure class="panel ${p.own ? "own" : ""}"><div class="stage"><img src="${esc(p.src)}" alt="${esc(p.t)}" loading="lazy"></div><figcaption class="mono"><b style="color:var(--ink)">${esc(p.t)}</b>${p.note ? " · " + esc(p.note) : ""}</figcaption>${p.img ? srcLink(p.img) : ""}</figure>`).join("");
   })();
 
   /* ---------------------------------------------------------- publications, patents, talks */
@@ -223,6 +219,200 @@
   const fill = (sec, el, items, f) => { if (!items?.length) return; $(sec).hidden = false; $(el).innerHTML = items.map(f).join(""); };
   fill("#patents", "#patent-list", S.patents, (p) => `<li class="pub"><span class="y">${esc(p.y)}</span><span><span class="t">${esc(p.t)}</span><span class="v">${esc(p.no)}</span></span>${p.url ? `<a class="doi" href="${esc(p.url)}" target="_blank" rel="noopener">view ↗</a>` : "<span></span>"}</li>`);
   fill("#talks", "#talk-list", S.talks, (p) => `<li class="pub"><span class="y">${esc(p.y)}</span><span><span class="t">${esc(p.t)}</span><span class="v">${esc(p.where)}</span></span>${p.url ? `<a class="doi" href="${esc(p.url)}" target="_blank" rel="noopener">watch ↗</a>` : "<span></span>"}</li>`);
+
+  /* ---------------------------------------------------------- CT volume viewer: slice, window, level */
+  (async () => {
+    const c = $("#ctc"), S2 = I.ctseries; if (!c || !S2) return;
+    const x = c.getContext("2d"), N = S2.slices.length, cache = new Map();
+    const hc = $("#ct-hist"), hx = hc.getContext("2d");
+    const el = { s: $("#ct-slice"), w: $("#ct-w"), l: $("#ct-l"), n: $("#ct-n"), play: $("#ct-play") };
+    c.width = c.height = 512;
+    const getSlice = (k) => {
+      if (!cache.has(k)) cache.set(k, load(S2.slices[k - 1]).then((im) => {
+        const t = document.createElement("canvas"); t.width = t.height = 512; const tx = t.getContext("2d"); tx.drawImage(im, 0, 0, 512, 512);
+        const d = tx.getImageData(0, 0, 512, 512); const g = new Uint8Array(512 * 512); for (let i = 0; i < g.length; i++) g[i] = d.data[i * 4];
+        return g;
+      }).catch(() => null));
+      return cache.get(k);
+    };
+    let token = 0;
+    const draw = async () => {
+      const k = +el.s.value, W = +el.w.value, L = +el.l.value, my = ++token;
+      el.n.textContent = `slice ${k} / ${N}`;
+      const g = await getSlice(k); if (!g || my !== token) return;
+      const out = x.createImageData(512, 512), lo = L - W / 2, hist = new Uint32Array(256);
+      for (let i = 0; i < g.length; i++) { const v = g[i]; hist[v]++; const o = Math.max(0, Math.min(255, ((v - lo) / W) * 255)); out.data[i * 4] = out.data[i * 4 + 1] = out.data[i * 4 + 2] = o; out.data[i * 4 + 3] = 255; }
+      x.putImageData(out, 0, 0);
+      // histogram (log scale, background spike ignored)
+      const HW = hc.width = hc.clientWidth * devicePixelRatio, HH = hc.height = 90 * devicePixelRatio; hx.clearRect(0, 0, HW, HH);
+      let mx = 1; for (let v = 6; v < 256; v++) mx = Math.max(mx, Math.log1p(hist[v]));
+      hx.fillStyle = "rgba(46,230,200,.16)"; hx.fillRect((lo / 255) * HW, 0, (W / 255) * HW, HH);
+      hx.fillStyle = "#7aa7ff"; for (let v = 6; v < 256; v++) { const h = (Math.log1p(hist[v]) / mx) * HH; hx.fillRect((v / 256) * HW, HH - h, Math.ceil(HW / 256), h); }
+      for (const d of [-2, -1, 1, 2]) if (k + d >= 1 && k + d <= N) getSlice(k + d); // prefetch neighbours
+    };
+    const setPreset = (b) => { const [w, l] = b.dataset.wl.split(",").map(Number); el.w.value = w; el.l.value = l; $$("[data-wl]").forEach((q) => q.setAttribute("aria-pressed", q === b)); draw(); };
+    $$("[data-wl]").forEach((b) => (b.onclick = () => setPreset(b)));
+    [el.s, el.w, el.l].forEach((r) => (r.oninput = () => { if (r !== el.s) $$("[data-wl]").forEach((q) => q.setAttribute("aria-pressed", false)); draw(); }));
+    let timer = null;
+    el.play.onclick = () => {
+      if (timer) { clearInterval(timer); timer = null; el.play.textContent = "play"; el.play.setAttribute("aria-pressed", false); return; }
+      el.play.textContent = "pause"; el.play.setAttribute("aria-pressed", true);
+      timer = setInterval(() => { el.s.value = (+el.s.value % N) + 1; draw(); }, 140);
+    };
+    const io = new IntersectionObserver((es) => { if (es[0].isIntersecting) { io.disconnect(); draw(); } }); io.observe(c);
+  })();
+
+  /* ---------------------------------------------------------- MRI: Sobel edges */
+  (async () => {
+    const c = $("#mric"); if (!c || !I.mri) return;
+    let im; try { im = await load(I.mri.src); } catch { return; }
+    const W = 640, H = Math.round(W * im.naturalHeight / im.naturalWidth); c.width = W; c.height = H;
+    const x = c.getContext("2d"); x.drawImage(im, 0, 0, W, H);
+    const raw = x.getImageData(0, 0, W, H); let edges = null;
+    try {
+      const g = new Float32Array(W * H); for (let i = 0; i < g.length; i++) g[i] = (raw.data[i * 4] + raw.data[i * 4 + 1] + raw.data[i * 4 + 2]) / 3;
+      const s = blur(g, W, H, 1), m = new Float32Array(W * H); let hi = 0;
+      for (let y = 1; y < H - 1; y++) for (let xx = 1; xx < W - 1; xx++) {
+        const i = y * W + xx, a = (o) => s[i + o];
+        const gx = a(-W + 1) + 2 * a(1) + a(W + 1) - a(-W - 1) - 2 * a(-1) - a(W - 1);
+        const gy = a(W - 1) + 2 * a(W) + a(W + 1) - a(-W - 1) - 2 * a(-W) - a(-W + 1);
+        m[i] = Math.hypot(gx, gy); if (m[i] > hi) hi = m[i];
+      }
+      edges = new ImageData(W, H);
+      for (let i = 0; i < W * H; i++) { const v = Math.min(1, (m[i] / (hi * .35)) ** .8), b = raw.data[i * 4] * .45;
+        edges.data.set([b * (1 - v) + 46 * v, b * (1 - v) + 230 * v, b * (1 - v) + 200 * v, 255], i * 4); }
+    } catch {}
+    const show = (k) => { x.putImageData(k === "edges" && edges ? edges : raw, 0, 0); $$("[data-mv]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.mv === k)); };
+    $$("[data-mv]").forEach((b) => (b.onclick = () => show(b.dataset.mv)));
+    show("edges");
+  })();
+
+  /* ---------------------------------------------------------- X-ray: tile-based adaptive histogram equalisation */
+  (async () => {
+    const c = $("#xrc"); if (!c || !I.xray) return;
+    let im; try { im = await load(I.xray.src); } catch { return; }
+    const W = 640, H = Math.round(W * im.naturalHeight / im.naturalWidth); c.width = W; c.height = H;
+    const x = c.getContext("2d"); x.drawImage(im, 0, 0, W, H);
+    const raw = x.getImageData(0, 0, W, H); let eq = null;
+    try {
+      const T = 8, tw = W / T, th = H / T, g = new Uint8Array(W * H);
+      for (let i = 0; i < g.length; i++) g[i] = raw.data[i * 4];
+      const maps = [];
+      for (let ty = 0; ty < T; ty++) for (let tx = 0; tx < T; tx++) {
+        const h = new Float32Array(256); let n = 0;
+        for (let y = Math.floor(ty * th); y < Math.floor((ty + 1) * th); y++) for (let xx = Math.floor(tx * tw); xx < Math.floor((tx + 1) * tw); xx++) { h[g[y * W + xx]]++; n++; }
+        const clip = (n / 256) * 3; let ex = 0; for (let v = 0; v < 256; v++) if (h[v] > clip) { ex += h[v] - clip; h[v] = clip; }
+        const add = ex / 256; const m = new Uint8Array(256); let cum = 0;
+        for (let v = 0; v < 256; v++) { cum += h[v] + add; m[v] = Math.min(255, Math.round((cum / n) * 255)); }
+        maps.push(m);
+      }
+      eq = new ImageData(W, H);
+      for (let y = 0; y < H; y++) {
+        const fy = Math.max(0, Math.min(T - 1.001, y / th - .5)), y0 = Math.floor(fy), y1 = Math.min(T - 1, y0 + 1), ay = fy - y0;
+        for (let xx = 0; xx < W; xx++) {
+          const fx = Math.max(0, Math.min(T - 1.001, xx / tw - .5)), x0 = Math.floor(fx), x1 = Math.min(T - 1, x0 + 1), ax = fx - x0, v = g[y * W + xx];
+          const o = (1 - ay) * ((1 - ax) * maps[y0 * T + x0][v] + ax * maps[y0 * T + x1][v]) + ay * ((1 - ax) * maps[y1 * T + x0][v] + ax * maps[y1 * T + x1][v]);
+          eq.data.set([o, o, o, 255], (y * W + xx) * 4);
+        }
+      }
+    } catch {}
+    const show = (k) => { x.putImageData(k === "eq" && eq ? eq : raw, 0, 0); $$("[data-xv]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.xv === k)); };
+    $$("[data-xv]").forEach((b) => (b.onclick = () => show(b.dataset.xv)));
+    show("eq");
+  })();
+
+  /* ---------------------------------------------------------- Signal lab: ECG (Pan–Tompkins), EMG (RMS + onset), EEG (band power) */
+  (() => {
+    const c = $("#sig"); if (!c) return;
+    const x = c.getContext("2d"), bc = $("#sig-bars"), bx = bc.getContext("2d");
+    const FS = 250, SPAN = 6 * FS; // 6 s window
+    let mode = "ecg", t = 0, buf = [], peaks = [], hrHist = [];
+    const rnd = () => Math.random() * 2 - 1;
+    const gauss = (u, m, s) => Math.exp(-((u - m) ** 2) / (2 * s * s));
+    let beat = 0, rr = .82;
+    const ecgAt = (n) => { // simulated ECG with RR variability and noise
+      const s = n / FS; while (s > beat + rr) { beat += rr; rr = .78 + .1 * Math.sin(beat * .7) + .03 * rnd(); }
+      const u = s - beat;
+      return 1.1 * gauss(u, .30, .012) - .18 * gauss(u, .28, .01) - .25 * gauss(u, .32, .012) + .14 * gauss(u, .14, .03) + .3 * gauss(u, .55, .05) + .04 * Math.sin(2 * Math.PI * .3 * s) + .025 * rnd();
+    };
+    const emgAt = (n) => { const s = n / FS, on = (s % 3.2) > 1.1 && (s % 3.2) < 2.4, env = on ? .9 * Math.sin(Math.PI * ((s % 3.2) - 1.1) / 1.3) + .1 : .06; return env * rnd(); };
+    let alphaGain = 1;
+    const eegAt = (n) => { const s = n / FS; alphaGain = .55 + .45 * Math.sin(s * .5); return alphaGain * .6 * Math.sin(2 * Math.PI * 10 * s) + .25 * Math.sin(2 * Math.PI * 20 * s + 1) + .35 * Math.sin(2 * Math.PI * 6 * s + 2) + .2 * Math.sin(2 * Math.PI * 2 * s) + .25 * rnd(); };
+    const gen = { ecg: ecgAt, emg: emgAt, eeg: eegAt };
+    const info = {
+      ecg: ["Pan–Tompkins QRS detection", "Band-pass, derivative, squaring and moving-window integration, then an adaptive threshold marks each R-peak. Heart rate comes from the R-R intervals.", "heart rate", "R-peaks in view"],
+      emg: ["EMG envelope and onset detection", "Rectification and a 100 ms moving RMS give the muscle activation envelope. A threshold above baseline marks when the contraction starts and stops.", "activation", "contractions in view"],
+      eeg: ["EEG band power (FFT)", "A Hann-windowed FFT over the last 2 s splits power into delta, theta, alpha and beta bands, the features behind relaxation and motor-imagery BCIs.", "dominant band", "alpha / beta ratio"],
+    };
+    const setMode = (m) => { mode = m; buf = []; t = 0; beat = 0; peaks = []; hrHist = [];
+      $$("[data-sig]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.sig === m));
+      const [a, b2, k1, k2] = info[m]; $("#sig-title").textContent = a; $("#sig-desc").textContent = b2; $("#sig-k1").textContent = k1; $("#sig-k2").textContent = k2; };
+    $$("[data-sig]").forEach((b) => (b.onclick = () => setMode(b.dataset.sig)));
+    setMode("ecg");
+
+    const fft = (re) => { const n = re.length, im = new Float64Array(n); for (let i = 1, j = 0; i < n; i++) { let bit = n >> 1; for (; j & bit; bit >>= 1) j ^= bit; j ^= bit; if (i < j) { [re[i], re[j]] = [re[j], re[i]]; } }
+      for (let len = 2; len <= n; len <<= 1) { const a = -2 * Math.PI / len; for (let i = 0; i < n; i += len) for (let k = 0; k < len / 2; k++) { const wr = Math.cos(a * k), wi = Math.sin(a * k), ur = re[i + k], ui = im[i + k], vr = re[i + k + len / 2] * wr - im[i + k + len / 2] * wi, vi = re[i + k + len / 2] * wi + im[i + k + len / 2] * wr; re[i + k] = ur + vr; im[i + k] = ui + vi; re[i + k + len / 2] = ur - vr; im[i + k + len / 2] = ui - vi; } }
+      return Array.from({ length: n / 2 }, (_, k) => re[k] * re[k] + im[k] * im[k]); };
+
+    const bars = (items) => { const W = bc.width = bc.clientWidth * devicePixelRatio, H = bc.height = 110 * devicePixelRatio; bx.clearRect(0, 0, W, H);
+      const mx = Math.max(...items.map((i) => i.v), 1e-9), bw = W / items.length;
+      items.forEach((it, k) => { const h = (it.v / mx) * (H - 22 * devicePixelRatio); bx.fillStyle = it.c; bx.beginPath(); bx.roundRect(k * bw + bw * .18, H - 18 * devicePixelRatio - h, bw * .64, h, 4 * devicePixelRatio); bx.fill();
+        bx.fillStyle = "#a9b4cc"; bx.font = `${11 * devicePixelRatio}px JetBrains Mono, monospace`; bx.textAlign = "center"; bx.fillText(it.k, k * bw + bw / 2, H - 4 * devicePixelRatio); }); };
+
+    let visible = false; new IntersectionObserver((es) => (visible = es[0].isIntersecting)).observe(c);
+    let last = performance.now();
+    const loop = (now) => {
+      requestAnimationFrame(loop);
+      if (!visible) { last = now; return; }
+      const add = Math.min(60, Math.round(((now - last) / 1000) * FS)); last = now;
+      for (let i = 0; i < add; i++) buf.push(gen[mode](t++));
+      if (buf.length > SPAN) buf.splice(0, buf.length - SPAN);
+      const W = c.width = c.clientWidth * devicePixelRatio, H = c.height = c.clientHeight * devicePixelRatio, n = buf.length;
+      x.clearRect(0, 0, W, H);
+      x.strokeStyle = "rgba(255,255,255,.05)"; x.lineWidth = 1;
+      for (let s = 0; s <= 6; s++) { const gx = (s / 6) * W; x.beginPath(); x.moveTo(gx, 0); x.lineTo(gx, H); x.stroke(); }
+      const X = (i) => ((i + SPAN - n) / SPAN) * W;
+      const plot = (arr, col, y0, amp, lw = 1.6) => { x.strokeStyle = col; x.lineWidth = lw * devicePixelRatio; x.beginPath(); arr.forEach((v, i) => (i ? x.lineTo(X(i), y0 - v * amp) : x.moveTo(X(i), y0 - v * amp))); x.stroke(); };
+      if (n < 20) return;
+      if (mode === "ecg") {
+        // Pan–Tompkins: derivative → square → 150 ms moving window integration → adaptive threshold
+        const d = buf.map((v, i) => (i < 2 || i > n - 3 ? 0 : (2 * buf[i + 1] + buf[i + 2] - buf[i - 2] - 2 * buf[i - 1]) / 8));
+        const sq = d.map((v) => v * v), win = Math.round(.15 * FS), mwi = new Float32Array(n); let acc = 0;
+        for (let i = 0; i < n; i++) { acc += sq[i] - (i >= win ? sq[i - win] : 0); mwi[i] = acc / win; }
+        const thr = .35 * Math.max(...mwi); const pk = []; let i = 0;
+        while (i < n) { if (mwi[i] > thr) { let j = i; while (j < n && mwi[j] > thr) j++; let best = Math.max(0, i - win), bv = -1e9; for (let k = Math.max(0, i - win); k < j; k++) if (buf[k] > bv) { bv = buf[k]; best = k; } if (j < n) pk.push(best); i = j + Math.round(.2 * FS); } else i++; }
+        plot(buf, "#ff7a9a", H * .55, H * .38);
+        const mw = Math.max(...mwi) || 1; x.globalAlpha = .45; plot(Array.from(mwi, (v) => v / mw), "#7aa7ff", H * .98, H * .2, 1.2); x.globalAlpha = 1;
+        x.fillStyle = "#f2c86b"; pk.forEach((k) => { x.beginPath(); x.arc(X(k), H * .55 - buf[k] * H * .38 - 8 * devicePixelRatio, 4 * devicePixelRatio, 0, 7); x.fill(); });
+        const rrs = pk.slice(1).map((k, j) => (k - pk[j]) / FS), hr = rrs.length ? 60 / (rrs.reduce((a, b) => a + b, 0) / rrs.length) : 0;
+        $("#sig-v1").textContent = hr ? `${hr.toFixed(0)} bpm` : "--"; $("#sig-v2").textContent = pk.length;
+        bars(rrs.slice(-6).map((r, j) => ({ k: `RR${j + 1}`, v: r, c: "#ff7a9a" })));
+      } else if (mode === "emg") {
+        const win = Math.round(.1 * FS), rms = new Float32Array(n); let acc = 0;
+        for (let i = 0; i < n; i++) { acc += buf[i] * buf[i] - (i >= win ? buf[i - win] ** 2 : 0); rms[i] = Math.sqrt(Math.max(0, acc) / win); }
+        const base = .06, thr = base * 3.2;
+        x.fillStyle = "rgba(46,230,200,.08)"; let on = -1, count = 0;
+        for (let i = 0; i <= n; i++) { const a = i < n && rms[i] > thr; if (a && on < 0) on = i; if (!a && on >= 0) { x.fillRect(X(on), 0, X(i) - X(on), H); count++; on = -1; } }
+        plot(buf, "#2ee6c8", H * .5, H * .42, 1.1);
+        plot(Array.from(rms), "#f2c86b", H * .5, H * .42 * 1.3, 2.2);
+        const cur = rms[n - 1]; $("#sig-v1").textContent = cur > thr ? "ACTIVE" : "rest"; $("#sig-v2").textContent = count;
+        const seg = (a, b) => { let s = 0; for (let i = a; i < b; i++) s += Math.abs(buf[i]); return s / (b - a); };
+        const q = Math.floor(n / 6); bars(Array.from({ length: 6 }, (_, k) => ({ k: `${k + 1}s`, v: seg(k * q, (k + 1) * q), c: "#2ee6c8" })));
+      } else {
+        plot(buf, "#b28cff", H * .5, H * .22, 1.3);
+        const L = 512, seg = buf.slice(-L); if (seg.length === L) {
+          const w = seg.map((v, i) => v * (.5 - .5 * Math.cos((2 * Math.PI * i) / (L - 1))));
+          const P = fft(Float64Array.from(w)), hz = (k) => (k * FS) / L, band = (a, b) => P.reduce((s, p, k) => (hz(k) >= a && hz(k) < b ? s + p : s), 0);
+          const B = [{ k: "δ 1-4", v: band(1, 4), c: "#7aa7ff" }, { k: "θ 4-8", v: band(4, 8), c: "#2ee6c8" }, { k: "α 8-13", v: band(8, 13), c: "#b28cff" }, { k: "β 13-30", v: band(13, 30), c: "#ff7a9a" }];
+          bars(B); const top = B.reduce((a, b) => (b.v > a.v ? b : a)); $("#sig-v1").textContent = top.k.split(" ")[0] + " " + top.k.split(" ")[1] + " Hz"; $("#sig-v2").textContent = (B[2].v / B[3].v).toFixed(2);
+        }
+      }
+    };
+    requestAnimationFrame(loop);
+  })();
+
+  /* ---------------------------------------------------------- source link under every image */
+  $$("figure[data-img]").forEach((f) => { const i = I[f.dataset.img]; if (i) f.insertAdjacentHTML("beforeend", srcLink(i)); });
 
   /* ---------------------------------------------------------- credits */
   $("#credits").innerHTML = Object.values(I).map((i) => `<li class="mono small"><a href="${esc(i.page)}" target="_blank" rel="noopener">${esc(i.credit)}</a></li>`).join("");

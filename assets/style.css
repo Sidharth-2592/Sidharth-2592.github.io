@@ -191,3 +191,54 @@ main { max-width: var(--max); margin: 0 auto; padding: 0 clamp(16px, 4vw, 40px);
   #scope { height: 240px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .trace { stroke-dashoffset: 0; } }
+
+.panel .src { display: block; padding: 8px 14px 12px; font-size: .68rem; color: var(--ink3); border-top: 1px dashed var(--line); overflow-wrap: anywhere; }
+.panel .src:hover { color: var(--teal); }
+.panel figcaption + .src { margin-top: 0; }
+
+/* ---------- v2: name, career, CT viewer, enhancement panels, signal lab */
+.name { display: block; font-size: .34em; font-weight: 500; letter-spacing: .02em; color: var(--ink2); margin-bottom: .5em; font-family: var(--sans); }
+.timeline { list-style: none; padding: 0; margin: 2.4rem 0 0; display: grid; gap: 0; position: relative; }
+.timeline::before { content: ""; position: absolute; left: 92px; top: 8px; bottom: 8px; width: 1px; background: linear-gradient(var(--teal), var(--violet), transparent); }
+.timeline > li { display: grid; grid-template-columns: 92px 1fr; gap: 34px; padding: 0 0 34px; position: relative; }
+.timeline > li::before { content: ""; position: absolute; left: 87px; top: 8px; width: 11px; height: 11px; border-radius: 50%; background: var(--bg); border: 2px solid var(--blue); }
+.timeline > li.now::before { background: var(--teal); border-color: var(--teal); box-shadow: 0 0 0 6px #2ee6c822, 0 0 18px var(--teal); }
+.timeline .when { color: var(--ink3); font-size: .8rem; padding-top: 4px; text-transform: uppercase; letter-spacing: .12em; }
+.timeline > li.now .when { color: var(--teal); }
+.timeline h3 { margin: 0 0 .15em; font-size: 1.5rem; }
+.timeline .org { color: var(--teal); margin: 0 0 .6em; font-weight: 500; }
+.timeline p { color: var(--ink2); max-width: 70ch; margin: 0 0 .8em; }
+.chips { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.chips li { font-size: .72rem; color: var(--ink2); border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; background: #ffffff05; }
+
+.ct-viewer { margin-top: 2.2rem; }
+.ct-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+.ct-grid .stage canvas { aspect-ratio: 1; width: 100%; }
+.ct-controls { padding: 22px; display: grid; gap: 16px; align-content: start; font-size: .78rem; color: var(--ink2); border-left: 1px solid var(--line); }
+.ct-controls label { display: grid; gap: 6px; }
+.ct-controls input { accent-color: var(--teal); width: 100%; }
+.presets { display: flex; gap: 6px; }
+#ct-hist { width: 100%; height: 90px; border: 1px solid var(--line); border-radius: 10px; background: #060a14; }
+.hint { margin: -8px 0 0; color: var(--ink3); font-size: .7rem; }
+.rad2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 18px; }
+.rad2 canvas { width: 100%; height: auto; display: block; }
+.rad2 .stage canvas { max-height: 560px; object-fit: contain; background: #000; }
+
+.siglab { margin: 0 0 2rem; }
+.sig-grid { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); }
+#sig { width: 100%; height: 300px; display: block; background: linear-gradient(180deg, #070c18, #04070e); }
+.sig-side { padding: 20px 22px; border-left: 1px solid var(--line); display: grid; gap: 10px; align-content: start; }
+.sig-title { font-family: var(--serif); font-size: 1.3rem; margin: 0; }
+.sig-desc { color: var(--ink2); font-size: .9rem; margin: 0 0 6px; }
+.readout { display: flex; justify-content: space-between; align-items: baseline; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; font-size: .75rem; color: var(--ink3); }
+.readout b { color: var(--teal); font-size: 1.05rem; font-weight: 500; }
+#sig-bars { width: 100%; height: 110px; }
+
+@media (max-width: 900px) {
+  .ct-grid, .sig-grid, .rad2 { grid-template-columns: 1fr; }
+  .ct-controls, .sig-side { border-left: 0; border-top: 1px solid var(--line); }
+  .timeline::before { left: 6px; } .timeline > li { grid-template-columns: 1fr; gap: 4px; padding-left: 30px; } .timeline > li::before { left: 1px; }
+  #sig { height: 220px; }
+}
+#oct { aspect-ratio: 1230 / 379; } #fundus, #drc, #ctc, #mric { aspect-ratio: 1; } #xrc { aspect-ratio: 640 / 732; }
+.stage canvas { height: auto; }

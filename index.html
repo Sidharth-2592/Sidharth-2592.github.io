@@ -26,10 +26,11 @@
 <header class="nav">
   <a class="brand" href="#top"><span class="brand-mark" aria-hidden="true"></span>Sidharth Pancholi</a>
   <nav aria-label="Sections">
+    <a href="#career">Career</a>
     <a href="#eye">Ophthalmic</a>
     <a href="#radiology">Radiology</a>
     <a href="#ai">AI</a>
-    <a href="#neuro">Neuro &amp; BCI</a>
+    <a href="#neuro">Signals &amp; BCI</a>
     <a href="#hardware">Hardware</a>
     <a href="#publications">Publications</a>
   </nav>
@@ -39,9 +40,9 @@
   <!-- ============================================================ HERO -->
   <section class="hero">
     <div class="hero-text">
-      <p class="eyebrow mono">Senior Research Scientist · Medical Innovation · Bangalore</p>
-      <h1>From <em>photons</em> and <em>microvolts</em> to clinical insight.</h1>
-      <p class="lede">I am <b>Sidharth Pancholi</b>. I build algorithms that see and listen to the body — <b>OCT and fundus</b> imaging of the eye, <b>CT, MRI and X-ray</b>, and the electrical language of muscle and brain — using everything from classical signal processing to fine-tuned <b>LLMs and vision-language models</b>.</p>
+      <p class="eyebrow mono">Senior Research Scientist · Carl Zeiss · Bangalore</p>
+      <h1><span class="name">Sidharth Pancholi</span>From <em>photons</em> and <em>microvolts</em> to clinical insight.</h1>
+      <p class="lede">I build AI that sees and listens to the body: <b>OCT and fundus</b> imaging of the eye, <b>CT, MRI and X-ray</b>, and the electrical signals of <b>muscle, heart and brain</b>. I work from classical signal processing to fine-tuned <b>LLMs and vision-language models</b>, now for <b>chronic disease management</b>.</p>
       <div class="cta">
         <a class="btn primary" href="#publications">Publications</a>
         <a class="btn" href="https://orcid.org/0000-0003-3450-9617" target="_blank" rel="noopener">ORCID</a>
@@ -70,6 +71,32 @@
     </ul>
   </section>
 
+  <!-- ============================================================ CAREER -->
+  <section id="career" class="block">
+    <p class="eyebrow mono">Career</p>
+    <h2>Industry research in <em>medical imaging and AI</em>, built on a decade of signal science.</h2>
+    <ol class="timeline">
+      <li class="now">
+        <span class="when mono">Now</span>
+        <div><h3>Senior Research Scientist</h3><p class="org">Carl Zeiss · Medical Innovation Hub India, Bangalore</p>
+        <p>AI for chronic disease management: ophthalmic imaging (OCT, fundus), algorithm development, classical image processing and modern AI, including LLM and vision-language model fine-tuning.</p>
+        <ul class="chips mono"><li>OCT</li><li>Fundus</li><li>VLM / LLM</li><li>Chronic disease</li></ul></div>
+      </li>
+      <li>
+        <span class="when mono">Before</span>
+        <div><h3>Lead Research Engineer</h3><p class="org">Siemens Healthineers</p>
+        <p>Led research engineering for AI in medical imaging.</p>
+        <ul class="chips mono"><li>CT</li><li>MRI</li><li>X-ray</li><li>Deep learning</li></ul></div>
+      </li>
+      <li>
+        <span class="when mono">Research</span>
+        <div><h3>Biomedical signals, BCI and prosthetics</h3><p class="org">Doctoral and postdoctoral research</p>
+        <p>EMG pattern recognition, EEG-based brain–computer interfaces, intelligent prosthetic hands, PPG and biosensor hardware. Published in IEEE Transactions on Cybernetics, Medical Robotics and Bionics, and Industrial Electronics.</p>
+        <ul class="chips mono"><li>EMG</li><li>EEG</li><li>BCI</li><li>PCB design</li></ul></div>
+      </li>
+    </ol>
+  </section>
+
   <!-- ============================================================ OPHTHALMIC -->
   <section id="eye" class="block">
     <p class="eyebrow mono">Ophthalmic imaging</p>
@@ -77,24 +104,24 @@
     <p class="sub">Retinal layers measured to the micron, vessels traced across the fundus, disease graded at scale. Below, three classical algorithms run <b>live in your browser</b> on real, openly licensed images.</p>
 
     <div class="lab">
-      <figure class="panel wide">
+      <figure class="panel wide" data-img="oct">
         <div class="panel-head mono"><span>OCT B-scan · live layer segmentation</span><button class="mini" id="oct-toggle" aria-pressed="true">overlay on</button></div>
-        <div class="stage"><canvas id="oct" aria-label="Retinal OCT scan with detected ILM and RPE boundaries"></canvas><div class="scanline"></div></div>
+        <div class="stage"><canvas id="oct" width="1230" height="379" aria-label="Retinal OCT scan with detected ILM and RPE boundaries"></canvas><div class="scanline"></div></div>
         <figcaption class="mono"><i class="key k1"></i>ILM (inner limiting membrane) <i class="key k2"></i>RPE (retinal pigment epithelium) · per-column gradient + intensity search, smoothed</figcaption>
       </figure>
 
-      <figure class="panel">
+      <figure class="panel" data-img="fundus">
         <div class="panel-head mono"><span>Fundus · vessel enhancement</span>
           <span class="seg-btns" role="group" aria-label="Fundus view">
             <button class="mini" data-fv="raw" aria-pressed="false">raw</button><button class="mini" data-fv="green" aria-pressed="false">green</button><button class="mini" data-fv="vessels" aria-pressed="true">vessels</button>
           </span></div>
-        <div class="stage round"><canvas id="fundus" aria-label="Fundus photograph with vessel map"></canvas></div>
+        <div class="stage round"><canvas id="fundus" width="640" height="640" aria-label="Fundus photograph with vessel map"></canvas></div>
         <figcaption class="mono">green channel → background subtraction → contrast stretch</figcaption>
       </figure>
 
-      <figure class="panel">
+      <figure class="panel" data-img="dr">
         <div class="panel-head mono"><span>Diabetic retinopathy · screening</span></div>
-        <div class="stage round"><canvas id="drc" aria-label="Fundus photograph with diabetic retinopathy and detected bright-lesion candidates"></canvas></div>
+        <div class="stage round"><canvas id="drc" width="600" height="600" aria-label="Fundus photograph with diabetic retinopathy and detected bright-lesion candidates"></canvas></div>
         <figcaption class="mono"><i class="key k3"></i>bright-lesion candidates (exudate-like) · top-hat on green channel, optic disc excluded</figcaption>
       </figure>
     </div>
@@ -103,22 +130,36 @@
   <!-- ============================================================ RADIOLOGY -->
   <section id="radiology" class="block">
     <p class="eyebrow mono">Medical imaging</p>
-    <h2><em>CT, MRI and X-ray</em> — structure, contrast and the models that read them.</h2>
-    <div class="rad">
-      <figure class="panel">
-        <div class="panel-head mono"><span>CT · window / level</span></div>
-        <div class="stage dark"><img id="ct" alt="Head CT slices" loading="lazy"></div>
-        <label class="wl mono">window <input type="range" id="wl" min="40" max="220" value="120" aria-label="CT window"></label>
+    <h2><em>CT, MRI and X-ray</em>: structure, contrast and the models that read them.</h2>
+    <p class="sub">A real 34-slice head CT you can scroll through, with window and level as a radiologist sets them, and two classical enhancement methods running live on MRI and X-ray.</p>
+
+    <figure class="panel ct-viewer" data-img="ctseries">
+      <div class="panel-head mono"><span>CT · head volume · axial</span><span><span id="ct-n">slice 17 / 34</span> <button class="mini" id="ct-play" aria-pressed="false">play</button></span></div>
+      <div class="ct-grid">
+        <div class="stage dark"><canvas id="ctc" width="512" height="512" aria-label="Axial head CT slice"></canvas></div>
+        <div class="ct-controls mono">
+          <label>Slice <input type="range" id="ct-slice" min="1" max="34" value="17"></label>
+          <label>Window <input type="range" id="ct-w" min="20" max="255" value="255"></label>
+          <label>Level <input type="range" id="ct-l" min="0" max="255" value="128"></label>
+          <div class="presets"><button class="mini" data-wl="255,128" aria-pressed="true">full</button><button class="mini" data-wl="80,122">brain</button><button class="mini" data-wl="70,225">bone</button></div>
+          <canvas id="ct-hist" aria-label="Intensity histogram of the slice"></canvas>
+          <p class="hint">Histogram of this slice, with the window shaded.</p>
+        </div>
+      </div>
+    </figure>
+
+    <div class="rad2">
+      <figure class="panel" data-img="mri">
+        <div class="panel-head mono"><span>MRI · sagittal</span>
+          <span class="seg-btns" role="group" aria-label="MRI view"><button class="mini" data-mv="raw" aria-pressed="false">raw</button><button class="mini" data-mv="edges" aria-pressed="true">edges</button></span></div>
+        <div class="stage dark"><canvas id="mric" width="640" height="640" aria-label="Sagittal head MRI with edge map"></canvas></div>
+        <figcaption class="mono">Sobel gradient magnitude, overlaid on the scan</figcaption>
       </figure>
-      <figure class="panel">
-        <div class="panel-head mono"><span>MRI · sagittal T1</span></div>
-        <div class="stage dark"><img id="mri" alt="Sagittal head MRI" loading="lazy"><div class="mri-roi" aria-hidden="true"></div></div>
-        <figcaption class="mono">illustrative ROI · brain anatomy · source localisation · Alzheimer's XAI</figcaption>
-      </figure>
-      <figure class="panel">
-        <div class="panel-head mono"><span>X-ray · chest PA</span></div>
-        <div class="stage dark"><img id="xray" alt="Chest X-ray" loading="lazy"><div class="heat" aria-hidden="true"></div></div>
-        <figcaption class="mono">illustrative attention overlay · findings → report</figcaption>
+      <figure class="panel" data-img="xray">
+        <div class="panel-head mono"><span>X-ray · chest PA</span>
+          <span class="seg-btns" role="group" aria-label="X-ray view"><button class="mini" data-xv="raw" aria-pressed="false">raw</button><button class="mini" data-xv="eq" aria-pressed="true">enhanced</button></span></div>
+        <div class="stage dark"><canvas id="xrc" width="640" height="732" aria-label="Chest X-ray with local contrast enhancement"></canvas></div>
+        <figcaption class="mono">tile-based adaptive histogram equalisation (CLAHE-style)</figcaption>
       </figure>
     </div>
   </section>
@@ -181,6 +222,22 @@
         <li><span class="mono">05</span><b>Act</b><small>prosthetic hand · BCI · clinical insight</small></li>
       </ol>
     </section>
+
+    <figure class="panel siglab">
+      <div class="panel-head mono"><span>Signal lab · algorithms running live</span>
+        <span class="seg-btns" role="group" aria-label="Signal"><button class="mini" data-sig="ecg" aria-pressed="true">ECG</button><button class="mini" data-sig="emg" aria-pressed="false">EMG</button><button class="mini" data-sig="eeg" aria-pressed="false">EEG</button></span></div>
+      <div class="sig-grid">
+        <canvas id="sig" aria-label="Live biomedical signal with detected features"></canvas>
+        <div class="sig-side">
+          <p class="sig-title" id="sig-title">Pan–Tompkins QRS detection</p>
+          <p class="sig-desc" id="sig-desc"></p>
+          <div class="readout mono"><span id="sig-k1">heart rate</span><b id="sig-v1">--</b></div>
+          <div class="readout mono"><span id="sig-k2">R-peaks found</span><b id="sig-v2">--</b></div>
+          <canvas id="sig-bars" aria-label="Feature bars"></canvas>
+        </div>
+      </div>
+      <figcaption class="mono">Simulated signals, generated in your browser · the detection algorithms are real</figcaption>
+    </figure>
 
     <div class="cards">
       <article class="card">
