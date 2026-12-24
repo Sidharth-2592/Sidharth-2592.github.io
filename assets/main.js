@@ -1064,4 +1064,29 @@
       items.forEach((li) => li.classList.toggle("lit", li.getBoundingClientRect().top < innerHeight * .6)); };
     addEventListener("scroll", upd, { passive: true }); upd(); })();
 
+  /* ---------------------------------------------------------- chunking lab: patch size → tokens → attention cost */
+  (async () => {
+    const c = $("#chunk"); if (!c || !I.fundus) return; const x = c.getContext("2d"), N = 560, PS = [8, 14, 16, 32];
+    let im; try { im = await load(I.fundus.src); } catch { return; }
+    let res = 224, pi = 2, t0 = performance.now();
+    const fmt = (v) => v.toLocaleString("en-US"), maxA = (448 / 8) ** 4;
+    const upd = () => { const p = PS[pi], g = Math.floor(res / p), n = g * g, a = n * n;
+      $("#ch-p").textContent = `${p} px`; $("#ch-g").textContent = `${g} × ${g}`; $("#ch-n").textContent = fmt(n); $("#ch-d").textContent = fmt(p * p * 3); $("#ch-a").textContent = fmt(a);
+      $("#ch-bar").style.width = `${Math.max(1.5, Math.sqrt(a / maxA) * 100)}%`; t0 = performance.now(); };
+    $("#ch-ps").oninput = (e) => { pi = +e.target.value; upd(); };
+    $$("[data-res]").forEach((b) => (b.onclick = () => { res = +b.dataset.res; $$("[data-res]").forEach((q) => q.setAttribute("aria-pressed", q === b)); upd(); }));
+    let visible = false; new IntersectionObserver((es) => (visible = es[0].isIntersecting)).observe(c);
+    const draw = (now) => { requestAnimationFrame(draw); if (!visible) return;
+      const p = PS[pi], g = Math.floor(res / p), cs = N / g, e = Math.min(1, (now - t0) / 900);
+      x.drawImage(im, 0, 0, N, N); x.fillStyle = "rgba(3,6,12,.25)"; x.fillRect(0, 0, N, N);
+      x.strokeStyle = "rgba(46,230,200,.75)"; x.lineWidth = g > 40 ? .5 : 1; x.beginPath();
+      const lines = Math.ceil(g * e); for (let i = 0; i <= lines; i++) { x.moveTo(i * cs, 0); x.lineTo(i * cs, N); x.moveTo(0, i * cs); x.lineTo(N, i * cs); } x.stroke();
+      // highlight one patch and show its token index
+      const k = Math.floor(now / 700) % (g * g), px = (k % g) * cs, py = Math.floor(k / g) * cs;
+      x.fillStyle = "rgba(46,230,200,.28)"; x.fillRect(px, py, cs, cs); x.strokeStyle = "#fff"; x.lineWidth = 2; x.strokeRect(px, py, cs, cs);
+      x.font = "600 14px JetBrains Mono, monospace"; const lab = `token #${k + 1}`, tw = x.measureText(lab).width + 12, lx = Math.min(N - tw - 4, px), ly = py > 30 ? py - 6 : py + cs + 20;
+      x.fillStyle = "rgba(3,6,12,.85)"; x.fillRect(lx, ly - 16, tw, 22); x.fillStyle = "#2ee6c8"; x.fillText(lab, lx + 6, ly); };
+    upd(); requestAnimationFrame(draw);
+  })();
+
 })();

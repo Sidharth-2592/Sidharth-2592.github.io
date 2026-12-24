@@ -471,3 +471,15 @@ dialog.pop[open] { animation: popin .45s cubic-bezier(.16,.84,.24,1); }
 #career .timeline::after { content: ""; position: absolute; left: 92px; top: 8px; width: 2px; margin-left: -.5px; height: calc((100% - 16px) * var(--tl, 0)); background: linear-gradient(var(--teal), var(--blue), var(--violet)); box-shadow: 0 0 14px #2ee6c8; border-radius: 2px; }
 #career .timeline > li::before { transition: background .4s, box-shadow .4s, border-color .4s; }
 #career .timeline > li.lit::before { background: var(--blue); border-color: var(--teal); box-shadow: 0 0 0 5px #2ee6c81a, 0 0 14px var(--teal); }
+
+/* ---------- chunking lab */
+.chunk-grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; }
+.chunk .stage canvas { width: 100%; aspect-ratio: 1; display: block; }
+.chunk-side { padding: 20px; display: grid; gap: 12px; align-content: start; border-left: 1px solid var(--line); font-size: .82rem; color: var(--ink2); }
+.chunk-side label { display: grid; gap: 8px; } .chunk-side label b { color: var(--teal); float: right; }
+.chunk-side input[type=range] { width: 100%; accent-color: #2ee6c8; }
+.ch-stat { display: flex; justify-content: space-between; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: #ffffff05; }
+.ch-stat b { color: var(--ink); font-size: 1rem; }
+.ch-bar { height: 8px; border-radius: 8px; background: #ffffff0d; overflow: hidden; } .ch-bar i { display: block; height: 100%; border-radius: 8px; background: linear-gradient(90deg, var(--teal), var(--violet), #ff7a9a); transition: width .6s cubic-bezier(.2,.8,.2,1); }
+.chunk-side .small { font-family: Inter, sans-serif; margin: 0; color: var(--ink3); }
+@media (max-width: 900px) { .chunk-grid { grid-template-columns: 1fr; } .chunk-side { border-left: 0; border-top: 1px solid var(--line); } }

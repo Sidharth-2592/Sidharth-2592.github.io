@@ -229,6 +229,22 @@
         </div>
         <figcaption class="mono">Patches, tokens and attention are computed live from the real image pixels · the report text is illustrative</figcaption>
       </figure>
+      <figure class="panel chunk" data-img="fundus">
+        <div class="panel-head mono"><span>Chunking lab · how patch size sets the token count</span><span class="seg-btns" role="group" aria-label="Image size"><button class="mini" data-res="224" aria-pressed="true">224 px</button><button class="mini" data-res="336">336 px</button><button class="mini" data-res="448">448 px</button></span></div>
+        <div class="chunk-grid">
+          <div class="stage dark"><canvas id="chunk" width="560" height="560" aria-label="Fundus image divided into patches"></canvas></div>
+          <div class="chunk-side mono">
+            <label>patch size <b id="ch-p">16 px</b><input type="range" id="ch-ps" min="0" max="3" value="2" step="1"></label>
+            <div class="ch-stat"><span>grid</span><b id="ch-g">14 × 14</b></div>
+            <div class="ch-stat"><span>image tokens</span><b id="ch-n">196</b></div>
+            <div class="ch-stat"><span>numbers per patch</span><b id="ch-d">768</b></div>
+            <div class="ch-stat"><span>attention pairs (n²)</span><b id="ch-a">38,416</b></div>
+            <div class="ch-bar"><i id="ch-bar"></i></div>
+            <p class="small" id="ch-txt">Smaller patches keep fine detail, like microaneurysms, but the token count grows fast and attention cost grows with its square.</p>
+          </div>
+        </div>
+        <figcaption class="mono">Grid and counts are exact for a ViT-style encoder (image ÷ patch)² · cost bar is relative to the largest setting</figcaption>
+      </figure>
       <figure class="panel attnx" data-img="fundus">
         <div class="panel-head mono"><span>Inside one attention layer · Q · K · V</span><span><button class="mini" id="attn-auto" aria-pressed="true">auto</button></span></div>
         <ol class="vx-steps mono" role="tablist">
